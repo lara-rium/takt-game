@@ -21,6 +21,9 @@ import { useSuspicionEngine } from "./hooks/useSuspicionEngine";
 // Shared unions keep focus and phase state aligned across components.
 import type { ActiveFocus, GamePhase } from "./types";
 
+// Delay in milliseconds before showing the Game Over card so the guard finishes sprinting across the stage and grabbing the presenter first.
+const CAPTURE_OVERLAY_DELAY_MILLISECONDS = 1650;
+
 // Number of sentence beats in the sample keynote used to advance slides naturally as the player types.
 const speechSlideBeats = Math.max(1, sampleSpeechText.split(".").length - 1);
 
@@ -34,6 +37,8 @@ export function App() {
   const [phase, setPhase] = useState<GamePhase>("playing");
   // Monotonic counter passed into TaktWindow so restarting resets SpeakerNotes cleanly.
   const [runCount, setRunCount] = useState(0);
+  // Controls when the end-of-run modal fades in so loss runs hold briefly for the security guard capture animation.
+  const [showEndOverlay, setShowEndOverlay] = useState(false);
   // Manual slide offset adjusted with ArrowLeft/ArrowRight so the player can also flip through all 50 slides freely.
   const [slideOffset, setSlideOffset] = useState(0);
 
@@ -59,15 +64,35 @@ export function App() {
     setAutoSlideIndex(nextAutoSlideIndex);
   }, []);
 
-  // Resets suspicion, teleprompter progress, slide position, focus, and phase for an instant replay.
+  // Resets suspicion, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
   const handleRestart = useCallback(() => {
     resetEngine();
     setActiveFocus("speech");
     setAutoSlideIndex(0);
     setPhase("playing");
     setRunCount((previousRunCount) => previousRunCount + 1);
+    setShowEndOverlay(false);
     setSlideOffset(0);
   }, [resetEngine]);
+
+  // Shows the victory modal immediately on win, while giving the security guard a brief spotlight beat to catch the player on loss.
+  useEffect(() => {
+    if (phase === "playing") {
+      setShowEndOverlay(false);
+      return;
+    }
+
+    if (phase === "won") {
+      setShowEndOverlay(true);
+      return;
+    }
+
+    const overlayTimerId = window.setTimeout(() => {
+      setShowEndOverlay(true);
+    }, CAPTURE_OVERLAY_DELAY_MILLISECONDS);
+
+    return () => window.clearTimeout(overlayTimerId);
+  }, [phase]);
 
   // Allows pressing ArrowLeft/ArrowRight to click through slides during play without colliding with single-character typing.
   useEffect(() => {
@@ -88,9 +113,9 @@ export function App() {
     return () => window.removeEventListener("keydown", handleSlideHotkey);
   }, [phase]);
 
-  // Allows pressing Enter on the game-over or victory overlay to jump right back into a new run.
+  // Allows pressing Enter only once the end-of-run overlay is visible so frantic typing at bust never skips the guard catch moment.
   useEffect(() => {
-    if (phase === "playing") {
+    if (!showEndOverlay) {
       return;
     }
 
@@ -102,7 +127,7 @@ export function App() {
 
     window.addEventListener("keydown", handleRestartHotkey);
     return () => window.removeEventListener("keydown", handleRestartHotkey);
-  }, [handleRestart, phase]);
+  }, [handleRestart, showEndOverlay]);
 
   // Wraps combined automatic and manual slide offsets cleanly into the 50-slide deck bounds even for negative offsets.
   const slideIndex =
@@ -128,10 +153,11 @@ export function App() {
   return (
     // Full-screen game viewport layering the 2.5D corporate stage underneath the takt clicker and audience suspicion HUDs.
     <main className="relative h-screen w-screen overflow-hidden bg-zinc-900">
-      {/* Live 2.5D boardroom stage reacting to crowd mood, mistakes, slide beats, glitches, and suspicion while projecting the corporate slide deck. */}
+      {/* Live 2.5D boardroom stage reacting to crowd mood, mistakes, slide beats, glitches, suspicion, and bank security capture while projecting the corporate slide deck. */}
       <Stage
         audienceMood={snapshot.audienceMood}
         hasStarted={snapshot.hasStarted}
+        isCaught={phase === "lost"}
         isSlideGlitching={isSlideGlitching}
         lastTrigger={snapshot.lastTrigger}
         mistakeCount={snapshot.mistakeCount}
@@ -171,9 +197,9 @@ export function App() {
       {/* Full-width audience suspicion meter docked to the bottom edge of the whole game. */}
       <AudienceMeter snapshot={snapshot} />
 
-      {/* Game-over and victory modal overlay layered above TaktWindow with bold Paper Mario borders and instant retry action. */}
+      {/* Game-over and victory modal overlay layered above TaktWindow once any capture animation finishes playing. */}
       <AnimatePresence>
-        {phase !== "playing" && (
+        {showEndOverlay && (
           <motion.div
             animate={{ opacity: 1 }}
             className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-950/80 p-6 backdrop-blur-xs"

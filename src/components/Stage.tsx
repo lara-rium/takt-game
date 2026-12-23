@@ -1,5 +1,7 @@
-// Import ReactNode so another agent's live presentation component can mount inside the stage screen.
-import type { ReactNode } from "react";
+// Import motion from motion/react to sprint the security guard across the stage and trigger impact shake on capture.
+import { motion } from "motion/react";
+// Import React hooks and ReactNode so Stage can time the sprint-to-grab transition and host the live presentation component.
+import { type ReactNode, useEffect, useState } from "react";
 // Import SuspicionSnapshot and SuspicionTrigger so the stage forwards live speech-bubble and crowd reaction signals.
 import type {
   SuspicionSnapshot,
@@ -11,6 +13,10 @@ import type { AudienceMood, GamePhase } from "../types";
 import { AudienceCutouts, type SuspicionTier } from "./stage/AudienceCutouts";
 import { ProjectionCurtain } from "./stage/ProjectionCurtain";
 import { ProtagonistCutout } from "./stage/ProtagonistCutout";
+import {
+  type GuardCatchPhase,
+  SecurityGuardCutout,
+} from "./stage/SecurityGuardCutout";
 
 // Props accepted by the corporate keynote stage; keys are ordered alphabetically.
 export interface StageProps {
@@ -18,6 +24,8 @@ export interface StageProps {
   audienceMood?: AudienceMood;
   // False before the first typed character so slide waves wait until the keynote actually starts.
   hasStarted?: boolean;
+  // True once suspicion exhausts its mercy buffer so bank security sprints across the stage and catches the presenter.
+  isCaught?: boolean;
   // True when an accidental terminal leak flashes on the projection curtain, startling the room.
   isSlideGlitching?: boolean;
   // Latest engine trigger differentiating steady flow, awkward pauses, typos, and 100% overload.
@@ -30,11 +38,18 @@ export interface StageProps {
   presentation?: ReactNode;
   // Active slide index triggering subtle auditorium reaction waves whenever a new slide appears.
   slideIndex?: number;
-  // Suspicion meter from 0 to 100 passed down to the presenter cutout and stage tension glow.
+  // Suspicion meter from 0 to 100 passed down to the presenter, security guard, and stage tension glow.
   suspicion?: number;
   // Optional live suspicion snapshot forwarded to AudienceCutouts to power overhead crowd speech bubbles.
   suspicionSnapshot?: SuspicionSnapshot;
 }
+
+// Horizontal stage left-percent where the security guard plants their feet right beside the presenter on capture.
+const GUARD_CAUGHT_LEFT_PERCENT = 17.5;
+// Horizontal stage left-percent where the security guard stands watch symmetrically opposite the presenter.
+const GUARD_IDLE_LEFT_PERCENT = 73.5;
+// Duration in milliseconds of the guard's sprint across the stage before arriving to grab the presenter.
+const GUARD_RUN_DURATION_MILLISECONDS = 520;
 
 // Recessed ceiling track-light fixture centers across the corporate auditorium soffit.
 const ceilingLightPositions = [185, 420, 680, 940, 1085];
@@ -57,6 +72,7 @@ const wingSlatPositions = [14, 30, 46, 62];
 export function Stage({
   audienceMood = "engaged",
   hasStarted = false,
+  isCaught = false,
   isSlideGlitching = false,
   lastTrigger = "steady",
   mistakeCount = 0,
@@ -72,11 +88,43 @@ export function Stage({
   const suspicionTier: SuspicionTier =
     suspicion >= 80 ? 3 : suspicion >= 55 ? 2 : suspicion >= 25 ? 1 : 0;
 
+  // Sequences the catch animation into sprint ("running") followed by impact/grab ("grabbed") so stage shake and presenter shock land on arrival.
+  const [guardCatchPhase, setGuardCatchPhase] =
+    useState<GuardCatchPhase>("idle");
+
+  // Starts the sprint immediately when busted and flips to "grabbed" the instant the guard reaches the presenter; resets cleanly on replay.
+  useEffect(() => {
+    if (!isCaught) {
+      setGuardCatchPhase("idle");
+      return;
+    }
+
+    setGuardCatchPhase("running");
+    const arrivalTimerId = window.setTimeout(() => {
+      setGuardCatchPhase("grabbed");
+    }, GUARD_RUN_DURATION_MILLISECONDS);
+
+    return () => window.clearTimeout(arrivalTimerId);
+  }, [isCaught]);
+
+  // Guard stays firmly at their right-side post during gameplay and sprints straight to the presenter only on capture.
+  const guardLeftPercent = isCaught
+    ? GUARD_CAUGHT_LEFT_PERCENT
+    : GUARD_IDLE_LEFT_PERCENT;
+  // True only after the guard finishes sprinting across the stage and actually grabs the presenter's shoulder.
+  const hasGrabbedPresenter = guardCatchPhase === "grabbed";
+
   return (
-    // Relative auditorium container filling whatever parent panel or full viewport hosts the stage.
-    <section
+    // Relative auditorium container filling the viewport with a crisp Paper Mario impact shake the instant the guard arrives and grabs the player.
+    <motion.section
+      animate={
+        hasGrabbedPresenter
+          ? { x: [0, -8, 8, -5, 4, 0], y: [0, 3, -3, 2, 0] }
+          : { x: 0, y: 0 }
+      }
       aria-label="Corporate keynote stage"
       className="relative h-full w-full overflow-hidden bg-[#161c2c]"
+      transition={{ duration: 0.36 }}
     >
       {/* Cool navy-slate corporate auditorium back wall with subtle architectural panel seams and soft ceiling wash. */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_56%_32%,#2b3957_0%,#1c253b_55%,#111626_100%)]" />
@@ -165,15 +213,35 @@ export function Stage({
         <rect fill="#0e1320" height="60" width="1200" x="0" y="164" />
       </svg>
 
-      {/* Pull-down motorized projection screen occupying a huge, unobstructed back-wall zone for easy reading. */}
-      <div className="absolute top-[7.5%] right-[8.5%] bottom-[32%] left-[29%] z-10">
+      {/* Pull-down motorized projection screen centered cleanly between the presenter on the left and the security guard on the right. */}
+      <div className="absolute top-[7.5%] right-[21%] bottom-[32%] left-[25.5%] z-10">
         <ProjectionCurtain presentation={presentation} />
       </div>
 
-      {/* Presenter cutout standing firmly on the left-center keynote riser, completely clear of the slides. */}
-      <div className="pointer-events-none absolute bottom-[20%] left-[6.5%] z-20 h-[52%] w-[22%]">
-        <ProtagonistCutout suspicion={suspicion} />
+      {/* Presenter cutout standing firmly on the left-side keynote riser, jolting in shock the instant security grabs their shoulder. */}
+      <div className="pointer-events-none absolute bottom-[20%] left-[5.5%] z-20 h-[52%] w-[21%]">
+        <ProtagonistCutout isCaught={hasGrabbedPresenter} suspicion={suspicion} />
       </div>
+
+      {/* Bank security personnel posted on the right wing who sprints straight across to catch the presenter on bust (and snaps back instantly on replay). */}
+      <motion.div
+        animate={{ left: `${guardLeftPercent}%` }}
+        className="pointer-events-none absolute bottom-[20%] z-[25] h-[54%] w-[22%]"
+        initial={{ left: `${GUARD_IDLE_LEFT_PERCENT}%` }}
+        transition={
+          isCaught
+            ? {
+                duration: GUARD_RUN_DURATION_MILLISECONDS / 1000,
+                ease: [0.22, 0.85, 0.36, 1],
+              }
+            : { duration: 0 }
+        }
+      >
+        <SecurityGuardCutout
+          catchPhase={guardCatchPhase}
+          suspicion={suspicion}
+        />
+      </motion.div>
 
       {/* Left modern corporate auditorium architectural pillar with warm acoustic wood slats and vertical LED cove strip. */}
       <svg
@@ -299,6 +367,6 @@ export function Stage({
         suspicionSnapshot={suspicionSnapshot}
         suspicionTier={suspicionTier}
       />
-    </section>
+    </motion.section>
   );
 }

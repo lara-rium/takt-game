@@ -3,31 +3,45 @@ import { motion } from "motion/react";
 
 // Props for the protagonist stage cutout; keys are ordered alphabetically.
 interface ProtagonistCutoutProps {
+  // True once the security guard busts the player so the presenter recoils in comic shock.
+  isCaught?: boolean;
   // Current suspicion meter from 0 to 100; values >= 65 show a nervous comic sweat drop.
   suspicion?: number;
 }
 
 // Gender-neutral undercover hacker presenter rendered as a 2.5D Paper Mario paper cutout holding takt.
-export function ProtagonistCutout({ suspicion = 0 }: ProtagonistCutoutProps) {
+export function ProtagonistCutout({
+  isCaught = false,
+  suspicion = 0,
+}: ProtagonistCutoutProps) {
   // Flag nervous posture once suspicion crosses two-thirds; skips extra state hooks.
   const isNervous = suspicion >= 65;
 
   return (
     // Animated wrapper anchored at the character's feet (origin-bottom) so breathing squashes upward naturally.
-    // Calm posture uses minimal vertical bob and rotation to read as stiff corporate composure instead of cheerful bounce.
+    // Caught state snaps into a surprised backward recoil while calm posture stays stiff and composed.
     <motion.div
-      animate={{
-        rotate: isNervous ? [-1.4, 1.4, -1.4] : [-0.25, 0.25, -0.25],
-        scaleY: isNervous ? [1, 0.985, 1] : [1, 1.008, 1],
-        y: isNervous ? [0, -2, 0] : [0, -1.5, 0],
-      }}
+      animate={
+        isCaught
+          ? { rotate: -7, scaleY: 0.96, x: -10, y: -6 }
+          : {
+              rotate: isNervous ? [-1.4, 1.4, -1.4] : [-0.25, 0.25, -0.25],
+              scaleY: isNervous ? [1, 0.985, 1] : [1, 1.008, 1],
+              x: 0,
+              y: isNervous ? [0, -2, 0] : [0, -1.5, 0],
+            }
+      }
       className="relative flex h-full w-full items-end justify-center select-none"
       style={{ originY: 1 }}
-      transition={{
-        duration: isNervous ? 0.9 : 3.4,
-        ease: "easeInOut",
-        repeat: Infinity,
-      }}
+      transition={
+        isCaught
+          ? { damping: 14, stiffness: 280, type: "spring" }
+          : {
+              duration: isNervous ? 0.9 : 3.4,
+              ease: "easeInOut",
+              repeat: Infinity,
+            }
+      }
     >
       {/* Inline vector cutout; viewBox defines a crisp character coordinate space scaling cleanly at any stage height. */}
       <svg
@@ -136,22 +150,24 @@ export function ProtagonistCutout({ suspicion = 0 }: ProtagonistCutoutProps) {
           />
           <path d="M114 310 L147 310" stroke="#2dd4bf" strokeWidth="3.5" />
 
-          {/* Presenting arm (viewer's right) gesturing casually toward the projection curtain behind the presenter. */}
-          <path
-            d="M136 144 C156 150 172 140 184 126 L194 139 C178 159 158 172 136 168 Z"
-            fill="#2b324b"
-            stroke="#1b1726"
-            strokeLinejoin="round"
-            strokeWidth="4"
-          />
-          {/* Open presenting hand with relaxed fingers pointing toward the slide screen. */}
-          <path
-            d="M182 127 C188 117 198 116 202 121 C206 125 202 135 193 141 C187 143 181 136 182 127 Z"
-            fill="#efc4a2"
-            stroke="#1b1726"
-            strokeLinejoin="round"
-            strokeWidth="3.5"
-          />
+          {/* Presenting arm (viewer's right) gestures casually toward the slides, or jolts up in surrender when caught by security. */}
+          <g transform={isCaught ? "rotate(-28 138 150)" : undefined}>
+            <path
+              d="M136 144 C156 150 172 140 184 126 L194 139 C178 159 158 172 136 168 Z"
+              fill="#2b324b"
+              stroke="#1b1726"
+              strokeLinejoin="round"
+              strokeWidth="4"
+            />
+            {/* Open presenting hand with relaxed fingers pointing toward the slide screen. */}
+            <path
+              d="M182 127 C188 117 198 116 202 121 C206 125 202 135 193 141 C187 143 181 136 182 127 Z"
+              fill="#efc4a2"
+              stroke="#1b1726"
+              strokeLinejoin="round"
+              strokeWidth="3.5"
+            />
+          </g>
 
           {/* Smart-casual tailored charcoal blazer torso passing as a FinTech speaker outfit. */}
           <path
@@ -279,62 +295,99 @@ export function ProtagonistCutout({ suspicion = 0 }: ProtagonistCutoutProps) {
             strokeWidth="3.5"
           />
 
-          {/* Calm, focused eyes with slightly shorter height (ry="4") than wide-eyed cartoon ovals so the presenter looks composed rather than overly bubbly. */}
-          <ellipse cx="94" cy="83" fill="#1b1726" rx="3.2" ry="4" />
-          <ellipse cx="116" cy="83" fill="#1b1726" rx="3.2" ry="4" />
-          {/* Small catchlights keep the character approachable and clearly the hero; omitting them makes the gaze feel cold or villainous. */}
-          <circle cx="95.1" cy="81.6" fill="#ffffff" r="1" />
-          <circle cx="117.1" cy="81.6" fill="#ffffff" r="1" />
+          {/* Eyes widen into panicked cartoon whites with pinpoint pupils on bust; otherwise stay composed keynote eyes. */}
+          {isCaught ? (
+            <g>
+              <circle cx="94" cy="83" fill="#ffffff" r="5.2" stroke="#1b1726" strokeWidth="2.4" />
+              <circle cx="116" cy="83" fill="#ffffff" r="5.2" stroke="#1b1726" strokeWidth="2.4" />
+              <circle cx="95.5" cy="83" fill="#1b1726" r="2" />
+              <circle cx="117.5" cy="83" fill="#1b1726" r="2" />
+            </g>
+          ) : (
+            <g>
+              <ellipse cx="94" cy="83" fill="#1b1726" rx="3.2" ry="4" />
+              <ellipse cx="116" cy="83" fill="#1b1726" rx="3.2" ry="4" />
+              {/* Small catchlights keep the character approachable and clearly the hero; omitting them makes the gaze feel cold or villainous. */}
+              <circle cx="95.1" cy="81.6" fill="#ffffff" r="1" />
+              <circle cx="117.1" cy="81.6" fill="#ffffff" r="1" />
+            </g>
+          )}
 
-          {/* Clean modern wireframe glasses with moderate corner radius (rx="4") for a polished, likable keynote-speaker look. */}
-          <rect
-            fill="#e2f7f5"
-            fillOpacity="0.22"
-            height="14"
-            rx="4"
-            stroke="#1b1726"
-            strokeWidth="2.6"
-            width="18"
-            x="84"
-            y="76"
-          />
-          <rect
-            fill="#e2f7f5"
-            fillOpacity="0.22"
-            height="14"
-            rx="4"
-            stroke="#1b1726"
-            strokeWidth="2.6"
-            width="18"
-            x="108"
-            y="76"
-          />
-          <line stroke="#1b1726" strokeWidth="2.6" x1="102" x2="108" y1="82" y2="82" />
+          {/* Clean modern wireframe glasses tilt slightly askew when jolted by the security guard's shoulder grab. */}
+          <g transform={isCaught ? "rotate(6 105 83)" : undefined}>
+            <rect
+              fill="#e2f7f5"
+              fillOpacity="0.22"
+              height="14"
+              rx="4"
+              stroke="#1b1726"
+              strokeWidth="2.6"
+              width="18"
+              x="84"
+              y="76"
+            />
+            <rect
+              fill="#e2f7f5"
+              fillOpacity="0.22"
+              height="14"
+              rx="4"
+              stroke="#1b1726"
+              strokeWidth="2.6"
+              width="18"
+              x="108"
+              y="76"
+            />
+            <line stroke="#1b1726" strokeWidth="2.6" x1="102" x2="108" y1="82" y2="82" />
+          </g>
 
-          {/* Level, composed eyebrows for a serious professional read (avoiding both upbeat high arches and angry inward slants); inner tips lift slightly under high suspicion. */}
+          {/* Eyebrows shoot up sharply in panic when caught, lift slightly when nervous, and stay level during calm delivery. */}
           <path
-            d={isNervous ? "M86 73.5 Q93 72.5 99.5 70.5" : "M86 73.2 Q93 72.6 99.5 73"}
+            d={
+              isCaught
+                ? "M85 70 Q92 66 99.5 69"
+                : isNervous
+                  ? "M86 73.5 Q93 72.5 99.5 70.5"
+                  : "M86 73.2 Q93 72.6 99.5 73"
+            }
             fill="none"
             stroke="#1b1726"
             strokeLinecap="round"
             strokeWidth="2.8"
           />
           <path
-            d={isNervous ? "M124 73.5 Q117 72.5 110.5 70.5" : "M110.5 73 Q117 72.6 124 73.2"}
+            d={
+              isCaught
+                ? "M110.5 69 Q118 66 125 70"
+                : isNervous
+                  ? "M124 73.5 Q117 72.5 110.5 70.5"
+                  : "M110.5 73 Q117 72.6 124 73.2"
+            }
             fill="none"
             stroke="#1b1726"
             strokeLinecap="round"
             strokeWidth="2.8"
           />
 
-          {/* Subtle, polite closed-mouth corporate presenter smile (shallower curve than a beaming grin) that flattens into a tight nervous line when suspicion is high. */}
-          <path
-            d={isNervous ? "M97.5 100.8 Q105 100.2 112.5 100.8" : "M97 100 Q105 103.5 113 100"}
-            fill="none"
-            stroke="#1b1726"
-            strokeLinecap="round"
-            strokeWidth="2.8"
-          />
+          {/* Open cartoon gasp when caught; otherwise polite keynote smile that flattens into a tight nervous line at high suspicion. */}
+          {isCaught ? (
+            <ellipse
+              cx="105"
+              cy="101.5"
+              fill="#7f1d1d"
+              rx="5.5"
+              ry="6.5"
+              stroke="#1b1726"
+              strokeWidth="2.8"
+            />
+          ) : (
+            <path
+              d={isNervous ? "M97.5 100.8 Q105 100.2 112.5 100.8" : "M97 100 Q105 103.5 113 100"}
+              fill="none"
+              stroke="#1b1726"
+              strokeLinecap="round"
+              strokeWidth="2.8"
+            />
+          )}
 
           {/* Tousled medium-short layered indigo hair with spiky-casual gender-neutral bangs. */}
           <path
@@ -353,10 +406,19 @@ export function ProtagonistCutout({ suspicion = 0 }: ProtagonistCutoutProps) {
             strokeWidth="3"
           />
 
-          {/* Comic sweat drop appearing near the temple only when suspicion is dangerously high. */}
-          {isNervous && (
+          {/* Comic sweat drop appearing near the temple when suspicion is high, doubling up in shock if caught. */}
+          {(isNervous || isCaught) && (
             <path
               d="M138 56 C138 56 144 65 144 69 C144 73 141 75 138 75 C135 75 132 73 132 69 C132 65 138 56 138 56 Z"
+              fill="#67e8f9"
+              stroke="#1b1726"
+              strokeLinejoin="round"
+              strokeWidth="2.8"
+            />
+          )}
+          {isCaught && (
+            <path
+              d="M62 52 C62 52 56 60 56 64 C56 67 59 69 62 69 C65 69 68 67 68 64 C68 60 62 52 62 52 Z"
               fill="#67e8f9"
               stroke="#1b1726"
               strokeLinejoin="round"
