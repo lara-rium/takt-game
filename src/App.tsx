@@ -43,13 +43,8 @@ export function App() {
   }, []);
 
   // Live WPM-agnostic suspicion loop driven by speech keystrokes and pause zones.
-  const {
-    handleBackspace,
-    handleCorrectKey,
-    handleMistake,
-    resetEngine,
-    snapshot,
-  } = useSuspicionEngine({
+  const { handleCorrectKey, handleMistake, resetEngine, snapshot } =
+    useSuspicionEngine({
     onGameOver: handleGameOver,
     phase,
     speechText: sampleSpeechText,
@@ -157,7 +152,6 @@ export function App() {
         activeFocus={activeFocus}
         isInputDisabled={phase !== "playing"}
         onFocusChange={setActiveFocus}
-        onSpeechBackspace={handleBackspace}
         onSpeechComplete={() => setPhase("won")}
         onSpeechCorrectKey={handleCorrectKey}
         onSpeechMistake={handleMistake}

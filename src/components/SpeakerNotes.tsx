@@ -7,8 +7,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 export interface SpeakerNotesProps {
   // True when keyboard input is currently routed to speaker notes rather than the hacking panel.
   isFocused: boolean;
-  // Fires on Backspace with the updated typed length so pause-zone tracking stays synced without changing suspicion.
-  onBackspace?: (nextTypedLength: number) => void;
   // Fires once when the player finishes typing the final character of the speech.
   onComplete?: () => void;
   // Fires on every accurate keystroke with the updated typed length so the suspicion engine can adapt cadence and lower suspicion.
@@ -65,7 +63,6 @@ function splitIntoWordSegments(speechText: string): WordSegment[] {
 // Renders a 2-line Monkeytype-style teleprompter that auto-scrolls line by line as the player types.
 export function SpeakerNotes({
   isFocused,
-  onBackspace,
   onComplete,
   onCorrectKey,
   onMistake,
@@ -111,7 +108,7 @@ export function SpeakerNotes({
       return;
     }
 
-    // Processes printable keystrokes and Backspace against the current speech script.
+    // Processes single printable keystrokes against the current speech script; Backspace is intentionally unsupported since spoken words cannot be unsaid.
     function handleKeyDown(keyboardEvent: KeyboardEvent) {
       // Ignore browser/OS shortcut combinations and Tab (reserved by TaktWindow for focus switching).
       if (
@@ -123,25 +120,7 @@ export function SpeakerNotes({
         return;
       }
 
-      // Allow Backspace to erase the previous character just like Monkeytype.
-      if (keyboardEvent.key === "Backspace") {
-        // Prevent browser navigation or unwanted default scrolling on Backspace.
-        keyboardEvent.preventDefault();
-        // Skip updating state when there are no typed characters left to delete.
-        if (typedText.length === 0) {
-          return;
-        }
-        // Compute the shortened string outside the state updater so onProgress never runs mid-render.
-        const nextTypedText = typedText.slice(0, -1);
-        setTypedText(nextTypedText);
-        // Notify the suspicion engine of the new caret index on Backspace.
-        onBackspace?.(nextTypedText.length);
-        // Notify the host of updated fractional progress if a listener was supplied.
-        onProgress?.(nextTypedText.length / speechText.length);
-        return;
-      }
-
-      // Accept only single printable characters; ignore modifier keys like Shift, Escape, or Arrow keys.
+      // Accept only single printable characters; ignore non-character keys including Backspace, Shift, Escape, and Arrow keys so players cannot erase spoken words.
       if (keyboardEvent.key.length !== 1) {
         return;
       }
@@ -182,7 +161,6 @@ export function SpeakerNotes({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     isFocused,
-    onBackspace,
     onComplete,
     onCorrectKey,
     onMistake,

@@ -275,13 +275,6 @@ export function useSuspicionEngine({
     }
   }, []);
 
-  // Updates cursor position on Backspace so pause-zone detection stays accurate without rewarding or punishing deletion.
-  const handleBackspace = useCallback((nextTypedLength: number) => {
-    const state = simulationReference.current;
-    state.lastActivityTimestamp = performance.now();
-    state.typedLength = nextTypedLength;
-  }, []);
-
   // Runs a smooth requestAnimationFrame tick while playing to detect pauses, scale chaos, and evaluate the 100% slack buffer.
   useEffect(() => {
     if (phase !== "playing") {
@@ -413,7 +406,6 @@ export function useSuspicionEngine({
   }, [phase, speechText]);
 
   return {
-    handleBackspace,
     handleCorrectKey,
     handleMistake,
     resetEngine,

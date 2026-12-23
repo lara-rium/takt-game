@@ -21,8 +21,6 @@ export interface TaktWindowProps {
   isInputDisabled?: boolean;
   // Called whenever the player switches focus via Tab or by clicking either section of the takt screen.
   onFocusChange: (nextFocus: ActiveFocus) => void;
-  // Forwarded from SpeakerNotes on Backspace with the updated typed length.
-  onSpeechBackspace?: (nextTypedLength: number) => void;
   // Forwarded from SpeakerNotes when the current speech script reaches 100% completion.
   onSpeechComplete?: () => void;
   // Forwarded from SpeakerNotes on every accurate keystroke with the updated typed length.
@@ -46,7 +44,6 @@ export function TaktWindow({
   hackPanel,
   isInputDisabled = false,
   onFocusChange,
-  onSpeechBackspace,
   onSpeechComplete,
   onSpeechCorrectKey,
   onSpeechMistake,
@@ -185,7 +182,6 @@ export function TaktWindow({
         <SpeakerNotes
           isFocused={isSpeechFocused && !isInputDisabled}
           key={`${speechResetKey}-${speechText}`}
-          onBackspace={onSpeechBackspace}
           onComplete={onSpeechComplete}
           onCorrectKey={onSpeechCorrectKey}
           onMistake={onSpeechMistake}
