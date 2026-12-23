@@ -1,11 +1,13 @@
-// Crisp spy-thriller icons highlight the win/loss overlays and instant replay button.
-import { RotateCcw, ShieldAlert, Trophy } from "lucide-react";
+// Crisp spy-thriller icons highlight the win/loss overlays, loot summary, standby breach trigger, and instant replay button.
+import { Banknote, RotateCcw, ShieldAlert, Trophy, Zap } from "lucide-react";
 // Motion animates the chaotic danger edge vignette and pop-in game-over / victory cards.
 import { AnimatePresence, motion } from "motion/react";
 // React hooks manage focus routing, run phase, slide sync, and replay counters.
 import { useCallback, useEffect, useState } from "react";
 // Bottom-of-game audience suspicion gauge showing crowd mood, safe breathers, and 100% slack buffer.
 import { AudienceMeter } from "./components/AudienceMeter";
+// Top-left stolen-money score tracker that escalates as the player completes hacking minigames.
+import { LootTracker } from "./components/LootTracker";
 // Corporate 50-slide keynote deck renderer projected onto the stage curtain.
 import { PresentationScreen } from "./components/PresentationScreen";
 // Paper Mario–style 2.5D corporate auditorium hosting the presenter, crowd cutouts, and projection curtain.
@@ -16,6 +18,8 @@ import { TaktWindow } from "./components/TaktWindow";
 import { sampleSpeechText } from "./data/sampleSpeech";
 // Full 50-slide bank presentation deck rendered inside PresentationScreen.
 import { presentationSlides } from "./data/slides";
+// Heist money tracker state and USD formatter awarded on every completed hacking minigame.
+import { formatLootAmount, useHeistLoot } from "./hooks/useHeistLoot";
 // Typing-speed-agnostic suspicion engine handling mistakes, pause zones, chaos intensity, and overload slack.
 import { useSuspicionEngine } from "./hooks/useSuspicionEngine";
 // Shared unions keep focus and phase state aligned across components.
@@ -47,6 +51,15 @@ export function App() {
     setPhase("lost");
   }, []);
 
+  // Heist money tracker that awards escalating stolen cash whenever a hacking minigame completes.
+  const {
+    awardMinigameCompletion,
+    breachesCompleted,
+    payouts,
+    resetLoot,
+    totalLoot,
+  } = useHeistLoot();
+
   // Live WPM-agnostic suspicion loop driven by speech keystrokes and pause zones.
   const { handleCorrectKey, handleMistake, resetEngine, snapshot } =
     useSuspicionEngine({
@@ -54,6 +67,14 @@ export function App() {
     phase,
     speechText: sampleSpeechText,
   });
+
+  // Callback ready to wire directly to any hacking minigame's onSuccess prop to siphon stolen money.
+  const handleMinigameComplete = useCallback(() => {
+    if (phase !== "playing") {
+      return;
+    }
+    awardMinigameCompletion();
+  }, [awardMinigameCompletion, phase]);
 
   // Maps fractional speech progress (0 to 1) onto sequential slide beats without clobbering manual arrow-key browsing.
   const handleSpeechProgress = useCallback((progress: number) => {
@@ -64,16 +85,17 @@ export function App() {
     setAutoSlideIndex(nextAutoSlideIndex);
   }, []);
 
-  // Resets suspicion, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
+  // Resets suspicion, stolen loot, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
   const handleRestart = useCallback(() => {
     resetEngine();
+    resetLoot();
     setActiveFocus("speech");
     setAutoSlideIndex(0);
     setPhase("playing");
     setRunCount((previousRunCount) => previousRunCount + 1);
     setShowEndOverlay(false);
     setSlideOffset(0);
-  }, [resetEngine]);
+  }, [resetEngine, resetLoot]);
 
   // Shows the victory modal immediately on win, while giving the security guard a brief spotlight beat to catch the player on loss.
   useEffect(() => {
@@ -180,9 +202,32 @@ export function App() {
         transition={{ duration: 0.14 }}
       />
 
+      {/* Top-left stolen-money score tracker displaying live offshore haul and floating minigame payouts. */}
+      <LootTracker
+        breachesCompleted={breachesCompleted}
+        payouts={payouts}
+        totalLoot={totalLoot}
+      />
+
       {/* Fixed non-draggable takt screen layered over the game scene alongside the bottom audience meter. */}
       <TaktWindow
         activeFocus={activeFocus}
+        hackPanel={
+          /* Temporary standby trigger lets you test stolen-money payouts until live hacking minigames mount with onSuccess={handleMinigameComplete}. */
+          <div className="flex h-[165px] flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 px-4 text-center font-mono text-xs text-zinc-500">
+            <span className="tracking-widest text-cyan-400/70 uppercase">
+              Hack Bay Ready
+            </span>
+            <button
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-emerald-300 bg-emerald-400 px-3 py-1.5 text-[11px] font-black tracking-wider text-zinc-950 uppercase shadow-[3px_3px_0px_rgba(0,0,0,0.9)] transition-transform hover:bg-emerald-300 active:translate-y-0.5"
+              onClick={handleMinigameComplete}
+              type="button"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span>Simulate Breach</span>
+            </button>
+          </div>
+        }
         isInputDisabled={phase !== "playing"}
         onFocusChange={setActiveFocus}
         onSpeechComplete={() => setPhase("won")}
@@ -240,8 +285,46 @@ export function App() {
               <p className="mt-2 font-mono text-xs leading-relaxed text-zinc-400">
                 {phase === "lost"
                   ? "Too many stumbles or awkward mid-sentence freezes blew your cover. Tip: catch your breath right after periods."
-                  : "Zero handcuffs, maximum synergy. Ready for another keynote?"}
+                  : totalLoot > 0
+                    ? "Zero handcuffs, maximum synergy, and one noticeably lighter vault."
+                    : "You delivered a flawless keynote and forgot to steal a single dollar."}
               </p>
+
+              {/* Final heist loot readout summarizing stolen dollars (or funds seized on arrest) alongside breach count. */}
+              <div
+                className={`mt-4 flex items-center justify-between rounded-xl border-2 px-3.5 py-2.5 font-mono ${
+                  phase === "lost"
+                    ? "border-red-400/50 bg-red-500/10"
+                    : "border-emerald-400/60 bg-emerald-400/10"
+                }`}
+              >
+                <div className="flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
+                  <Banknote
+                    className={`h-4 w-4 ${phase === "lost" ? "text-red-300" : "text-emerald-300"}`}
+                  />
+                  <span
+                    className={
+                      phase === "lost" ? "text-red-200" : "text-emerald-200"
+                    }
+                  >
+                    {phase === "lost" ? "Funds Seized" : "Total Stolen"}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <div
+                    className={`text-lg font-black tabular-nums ${
+                      phase === "lost" ? "text-red-300" : "text-emerald-300"
+                    }`}
+                  >
+                    {formatLootAmount(totalLoot)}
+                  </div>
+                  <div className="text-[10px] tracking-wider text-zinc-400 uppercase">
+                    {breachesCompleted === 1
+                      ? "1 Breach Completed"
+                      : `${breachesCompleted} Breaches Completed`}
+                  </div>
+                </div>
+              </div>
 
               <button
                 className={`mt-5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border-2 px-4 py-2.5 font-mono text-xs font-bold tracking-wider uppercase shadow-[4px_4px_0px_rgba(0,0,0,0.9)] transition-transform active:translate-y-0.5 ${
