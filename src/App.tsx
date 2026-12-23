@@ -1,5 +1,5 @@
-// Crisp spy-thriller icons highlight the win/loss overlays, loot summary, standby breach trigger, and instant replay button.
-import { Banknote, RotateCcw, ShieldAlert, Trophy, Zap } from "lucide-react";
+// Crisp spy-thriller icons highlight the win/loss overlays, loot summary, and instant replay button.
+import { Banknote, RotateCcw, ShieldAlert, Trophy } from "lucide-react";
 // Motion animates the chaotic danger edge vignette and pop-in game-over / victory cards.
 import { AnimatePresence, motion } from "motion/react";
 // React hooks manage focus routing, run phase, slide sync, and replay counters.
@@ -20,16 +20,53 @@ import { sampleSpeechText } from "./data/sampleSpeech";
 import { presentationSlides } from "./data/slides";
 // Heist money tracker state and USD formatter awarded on every completed hacking minigame.
 import { formatLootAmount, useHeistLoot } from "./hooks/useHeistLoot";
-// Typing-speed-agnostic suspicion engine handling mistakes, pause zones, chaos intensity, and overload slack.
+// Typing-speed-agnostic suspicion engine handling mistakes, hack blunders, pause zones, chaos intensity, and overload slack.
 import { useSuspicionEngine } from "./hooks/useSuspicionEngine";
+// Sequential five-stage covert hacking bay mounted inside TaktWindow.
+import { HackBay } from "./minigames/HackBay";
+// Full pool of registered hacking minigames plus its entry type so each round can draw a random five-stage lineup.
+import { type MinigameDefinition, minigameRegistry } from "./minigames/registry";
 // Shared unions keep focus and phase state aligned across components.
 import type { ActiveFocus, GamePhase } from "./types";
 
 // Delay in milliseconds before showing the Game Over card so the guard finishes sprinting across the stage and grabbing the presenter first.
 const CAPTURE_OVERLAY_DELAY_MILLISECONDS = 1650;
 
+// Distinguishes getting busted by security from finishing the keynote before draining the bank vault.
+type LoseReason = "suspicion" | "unfinished-hack";
+
+// Temporary testing toggle that pauses the audience suspicion progress bar and unlocks the hack bay immediately.
+const IS_SUSPICION_PAUSED = true;
+// Caps each round at five randomly drawn minigames even as more modules get added to minigameRegistry.
+const MINIGAMES_PER_ROUND = 5;
+
 // Number of sentence beats in the sample keynote used to advance slides naturally as the player types.
 const speechSlideBeats = Math.max(1, sampleSpeechText.split(".").length - 1);
+
+// Fisher-Yates shuffles a copy of the registered pool and slices five unique minigames for one round.
+// parameter pool: full readonly registry of available minigames; copied first so the shared registry is never mutated.
+function pickRoundMinigames(
+  pool: readonly MinigameDefinition[],
+): MinigameDefinition[] {
+  // Spread creates a mutable shallow copy; skipping it would mutate minigameRegistry in place.
+  const shuffledPool = [...pool];
+  // Walks backward from the last index to 1 so every permutation is equally likely (unbiased Fisher-Yates).
+  for (
+    let currentIndex = shuffledPool.length - 1;
+    currentIndex > 0;
+    currentIndex -= 1
+  ) {
+    // Picks an index in [0, currentIndex] inclusive; Math.floor truncates the float so every remaining slot has equal weight.
+    const randomIndex = Math.floor(Math.random() * (currentIndex + 1));
+    // Destructuring swap moves the chosen minigame into currentIndex without a temporary variable.
+    [shuffledPool[currentIndex], shuffledPool[randomIndex]] = [
+      shuffledPool[randomIndex],
+      shuffledPool[currentIndex],
+    ];
+  }
+  // Keeps only the first five shuffled entries; slice also works safely if the pool ever has fewer than five items.
+  return shuffledPool.slice(0, MINIGAMES_PER_ROUND);
+}
 
 // Root application component layering the 2.5D stage, corporate slides, takt device overlay, bottom audience meter, and end-of-run screens.
 export function App() {
@@ -37,9 +74,17 @@ export function App() {
   const [activeFocus, setActiveFocus] = useState<ActiveFocus>("speech");
   // Automatic slide step derived from speech progress so slides advance in rhythm with the keynote.
   const [autoSlideIndex, setAutoSlideIndex] = useState(0);
+  // Zero-based index into minigameRegistry tracking how many of the five bank hack stages are complete.
+  const [hackStageIndex, setHackStageIndex] = useState(0);
+  // Explains whether a lost run ended from 100% suspicion or wrapping the speech before breaching all five stages.
+  const [loseReason, setLoseReason] = useState<LoseReason>("suspicion");
   // Controls whether the current run is live, busted by security, or completed cleanly.
   const [phase, setPhase] = useState<GamePhase>("playing");
-  // Monotonic counter passed into TaktWindow so restarting resets SpeakerNotes cleanly.
+  // Stores the five randomly picked, shuffled minigames for the active round; the lazy initializer callback runs only on mount instead of reshuffling on every render.
+  const [roundMinigames, setRoundMinigames] = useState<MinigameDefinition[]>(
+    () => pickRoundMinigames(minigameRegistry),
+  );
+  // Monotonic counter passed into TaktWindow and HackBay so restarting resets both cleanly.
   const [runCount, setRunCount] = useState(0);
   // Controls when the end-of-run modal fades in so loss runs hold briefly for the security guard capture animation.
   const [showEndOverlay, setShowEndOverlay] = useState(false);
@@ -48,6 +93,7 @@ export function App() {
 
   // Transitions the game into the busted state once the 100% suspicion slack buffer fully drains.
   const handleGameOver = useCallback(() => {
+    setLoseReason("suspicion");
     setPhase("lost");
   }, []);
 
@@ -60,21 +106,48 @@ export function App() {
     totalLoot,
   } = useHeistLoot();
 
-  // Live WPM-agnostic suspicion loop driven by speech keystrokes and pause zones.
-  const { handleCorrectKey, handleMistake, resetEngine, snapshot } =
-    useSuspicionEngine({
+  // Live WPM-agnostic suspicion loop driven by speech keystrokes, hack blunders, and pause zones.
+  const {
+    handleCorrectKey,
+    handleHackFail,
+    handleMistake,
+    resetEngine,
+    snapshot,
+  } = useSuspicionEngine({
+    isPaused: IS_SUSPICION_PAUSED,
     onGameOver: handleGameOver,
     phase,
     speechText: sampleSpeechText,
   });
 
-  // Callback ready to wire directly to any hacking minigame's onSuccess prop to siphon stolen money.
-  const handleMinigameComplete = useCallback(() => {
-    if (phase !== "playing") {
+  // Awards escalating heist loot, advances to the next hack stage, and returns keyboard focus to speech automatically when the next stage needs no keys.
+  // Depends on awardMinigameCompletion, phase, and roundMinigames so focus and payout checks always inspect live state.
+  const handleHackStageComplete = useCallback(
+    (completedStageIndex: number) => {
+      if (phase === "playing") {
+        awardMinigameCompletion();
+      }
+      const nextStageIndex = completedStageIndex + 1;
+      setHackStageIndex(nextStageIndex);
+
+      const nextStage = roundMinigames[nextStageIndex];
+      if (!nextStage || nextStage.inputMode === "mouse") {
+        setActiveFocus("speech");
+      }
+    },
+    [awardMinigameCompletion, phase, roundMinigames],
+  );
+
+  // Ends the run in victory only if every minigame in the current round was breached before wrapping the final word of the speech.
+  // Depends on roundMinigames.length so victory checks track the active round size rather than the full registry size.
+  const handleSpeechComplete = useCallback(() => {
+    if (hackStageIndex >= roundMinigames.length) {
+      setPhase("won");
       return;
     }
-    awardMinigameCompletion();
-  }, [awardMinigameCompletion, phase]);
+    setLoseReason("unfinished-hack");
+    setPhase("lost");
+  }, [hackStageIndex, roundMinigames.length]);
 
   // Maps fractional speech progress (0 to 1) onto sequential slide beats without clobbering manual arrow-key browsing.
   const handleSpeechProgress = useCallback((progress: number) => {
@@ -85,13 +158,17 @@ export function App() {
     setAutoSlideIndex(nextAutoSlideIndex);
   }, []);
 
-  // Resets suspicion, stolen loot, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
+  // Resets suspicion, stolen loot, hack stages, randomized round lineup, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
   const handleRestart = useCallback(() => {
     resetEngine();
     resetLoot();
     setActiveFocus("speech");
     setAutoSlideIndex(0);
+    setHackStageIndex(0);
+    setLoseReason("suspicion");
     setPhase("playing");
+    // Draws a fresh random five-minigame sequence so replays never repeat the exact same static lineup.
+    setRoundMinigames(pickRoundMinigames(minigameRegistry));
     setRunCount((previousRunCount) => previousRunCount + 1);
     setShowEndOverlay(false);
     setSlideOffset(0);
@@ -116,9 +193,9 @@ export function App() {
     return () => window.clearTimeout(overlayTimerId);
   }, [phase]);
 
-  // Allows pressing ArrowLeft/ArrowRight to click through slides during play without colliding with single-character typing.
+  // Allows pressing ArrowLeft/ArrowRight to click through slides only while speech holds focus so directional hack minigames never collide.
   useEffect(() => {
-    if (phase !== "playing") {
+    if (phase !== "playing" || activeFocus === "hack") {
       return;
     }
 
@@ -133,7 +210,7 @@ export function App() {
 
     window.addEventListener("keydown", handleSlideHotkey);
     return () => window.removeEventListener("keydown", handleSlideHotkey);
-  }, [phase]);
+  }, [activeFocus, phase]);
 
   // Allows pressing Enter only once the end-of-run overlay is visible so frantic typing at bust never skips the guard catch moment.
   useEffect(() => {
@@ -157,10 +234,17 @@ export function App() {
       presentationSlides.length) %
     presentationSlides.length;
 
-  // Flashes the accidental speaker-feed terminal leak on the stage screen during overload or high-suspicion mistakes.
+  // Flashes the accidental speaker-feed terminal leak on the stage screen during overload, failed hacks, or high-suspicion typos.
   const isSlideGlitching =
     snapshot.lastTrigger === "overload" ||
+    snapshot.lastTrigger === "hack-fail" ||
     (snapshot.lastTrigger === "mistake" && snapshot.suspicion >= 65);
+
+  // Count of remaining unbreached hack stages in this round displayed if the speech wraps too early.
+  const remainingHackStages = Math.max(
+    0,
+    roundMinigames.length - hackStageIndex,
+  );
 
   // Keep regular mistakes understated; only fade in a soft red edge tint once suspicion climbs past 70% into high danger.
   const vignetteOpacity =
@@ -171,6 +255,9 @@ export function App() {
             (snapshot.isRising ? 0.06 : 0),
         )
       : 0;
+
+  // Unlocks the covert hack bay immediately while suspicion is paused so every minigame can be tested right away.
+  const isHackLocked = !IS_SUSPICION_PAUSED && !snapshot.hasStarted;
 
   return (
     // Full-screen game viewport layering the 2.5D corporate stage underneath the takt clicker and audience suspicion HUDs.
@@ -213,24 +300,27 @@ export function App() {
       <TaktWindow
         activeFocus={activeFocus}
         hackPanel={
-          /* Temporary standby trigger lets you test stolen-money payouts until live hacking minigames mount with onSuccess={handleMinigameComplete}. */
-          <div className="flex h-[165px] flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 px-4 text-center font-mono text-xs text-zinc-500">
-            <span className="tracking-widest text-cyan-400/70 uppercase">
-              Hack Bay Ready
-            </span>
-            <button
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-emerald-300 bg-emerald-400 px-3 py-1.5 text-[11px] font-black tracking-wider text-zinc-950 uppercase shadow-[3px_3px_0px_rgba(0,0,0,0.9)] transition-transform hover:bg-emerald-300 active:translate-y-0.5"
-              onClick={handleMinigameComplete}
-              type="button"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              <span>Simulate Breach</span>
-            </button>
-          </div>
+          <HackBay
+            isFocused={activeFocus === "hack"}
+            isInputDisabled={phase !== "playing"}
+            isLocked={isHackLocked}
+            onArmKeyboard={() => setActiveFocus("hack")}
+            onHackFail={handleHackFail}
+            onStageComplete={handleHackStageComplete}
+            resetKey={runCount}
+            stageIndex={hackStageIndex}
+            stages={roundMinigames}
+          />
         }
+        isHackLocked={isHackLocked}
         isInputDisabled={phase !== "playing"}
-        onFocusChange={setActiveFocus}
-        onSpeechComplete={() => setPhase("won")}
+        onFocusChange={(nextFocus) => {
+          if (nextFocus === "hack" && isHackLocked) {
+            return;
+          }
+          setActiveFocus(nextFocus);
+        }}
+        onSpeechComplete={handleSpeechComplete}
         onSpeechCorrectKey={handleCorrectKey}
         onSpeechMistake={handleMistake}
         onSpeechProgress={handleSpeechProgress}
@@ -240,7 +330,7 @@ export function App() {
       />
 
       {/* Full-width audience suspicion meter docked to the bottom edge of the whole game. */}
-      <AudienceMeter snapshot={snapshot} />
+      <AudienceMeter isPaused={IS_SUSPICION_PAUSED} snapshot={snapshot} />
 
       {/* Game-over and victory modal overlay layered above TaktWindow once any capture animation finishes playing. */}
       <AnimatePresence>
@@ -264,12 +354,18 @@ export function App() {
                   <>
                     <ShieldAlert className="h-5 w-5 text-red-400" />
                     {/* Proper title casing keeps overlay status badges readable even if CSS uppercase is removed. */}
-                    <span className="text-red-400">Cover Blown · Game Over</span>
+                    <span className="text-red-400">
+                      {loseReason === "unfinished-hack"
+                        ? "Heist Incomplete · Game Over"
+                        : "Cover Blown · Game Over"}
+                    </span>
                   </>
                 ) : (
                   <>
                     <Trophy className="h-5 w-5 text-emerald-400" />
-                    <span className="text-emerald-400">Keynote Survived</span>
+                    <span className="text-emerald-400">
+                      Vault Drained · Heist Complete
+                    </span>
                   </>
                 )}
               </div>
@@ -277,14 +373,18 @@ export function App() {
               {/* Sentence-cased headlines with terminal punctuation for end-of-run feedback. */}
               <h1 className="font-mono text-2xl font-black tracking-tight text-white">
                 {phase === "lost"
-                  ? "Security escorted you off the podium."
-                  : "The boardroom bought every single word."}
+                  ? loseReason === "unfinished-hack"
+                    ? "The keynote ended before the vault drained."
+                    : "Security escorted you off the podium."
+                  : `All ${roundMinigames.length} servers breached and the boardroom bought every word.`}
               </h1>
 
               {/* Sentence-cased subcopy with proper punctuation explaining why the run ended. */}
               <p className="mt-2 font-mono text-xs leading-relaxed text-zinc-400">
                 {phase === "lost"
-                  ? "Too many stumbles or awkward mid-sentence freezes blew your cover. Tip: catch your breath right after periods."
+                  ? loseReason === "unfinished-hack"
+                    ? `You wrapped up with ${remainingHackStages} of ${roundMinigames.length} hack stages still locked. Breach every module before typing the final word.`
+                    : "Too many stumbles, failed hacks, or awkward mid-sentence freezes blew your cover. Tip: catch your breath right after periods."
                   : totalLoot > 0
                     ? "Zero handcuffs, maximum synergy, and one noticeably lighter vault."
                     : "You delivered a flawless keynote and forgot to steal a single dollar."}

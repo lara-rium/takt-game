@@ -2,6 +2,7 @@
 export type RemarkCategory =
   | "bored"
   | "engaged"
+  | "hack-fail"
   | "mistake-high"
   | "mistake-low"
   | "overload"
@@ -32,6 +33,15 @@ export const AUDIENCE_REMARKS: Record<RemarkCategory, readonly string[]> = {
     "Ooh, love the quarterly cadence.",
     "Remind me to underline that later.",
     "Solid framing on that point.",
+  ],
+  // Covert hack blunders: boardroom reactions to clicker beeps and brief terminal leaks on the projector.
+  "hack-fail": [
+    "Did the projector just flash green code?",
+    "Hey, why did their clicker just beep like that?",
+    "Hold on, was that a terminal window on slide six?",
+    "Is anyone else hearing static from the podium?",
+    "That remote does not look standard issue.",
+    "Wait, why did the firewall monitor just blink?",
   ],
   // High-suspicion typo reactions: sharper whispers without screaming alarms.
   "mistake-high": [

@@ -24,13 +24,17 @@ const MISTAKE_REMARK_HOLD_MILLISECONDS = 2200;
 
 // Maps the live suspicion snapshot into the matching remark pool so random picks always match what just happened.
 function getRemarkCategory(snapshot: SuspicionSnapshot): RemarkCategory {
-  // Before the player types a single character, pull from pre-keynote anticipation lines.
-  if (!snapshot.hasStarted) {
-    return "waiting";
-  }
   // At 100% suspicion, prioritize hushed security-closing-in whispers.
   if (snapshot.lastTrigger === "overload") {
     return "overload";
+  }
+  // Surface boardroom whispers immediately on a failed covert hack step even before the first spoken word.
+  if (snapshot.lastTrigger === "hack-fail") {
+    return "hack-fail";
+  }
+  // Before the player types a single character, pull from pre-keynote anticipation lines.
+  if (!snapshot.hasStarted) {
+    return "waiting";
   }
   // Split typo remarks into casual slips vs sharper disbelief based on current suspicion.
   if (snapshot.lastTrigger === "mistake") {
@@ -62,6 +66,7 @@ function getRemarkCategory(snapshot: SuspicionSnapshot): RemarkCategory {
 // Identifies categories caused by active errors so error bubbles preempt ambient lines and receive accent styling.
 function isErrorRemarkCategory(category: RemarkCategory): boolean {
   return (
+    category === "hack-fail" ||
     category === "mistake-high" ||
     category === "mistake-low" ||
     category === "overload" ||
@@ -185,8 +190,9 @@ export function useAudienceRemark(
       }
       pushNextRemark(remarkCategory, true);
 
-      // Keep typo bubbles readable for MISTAKE_REMARK_HOLD_MILLISECONDS before returning to ambient crowd mood.
+      // Keep typo and hack-fail bubbles readable for MISTAKE_REMARK_HOLD_MILLISECONDS before returning to ambient crowd mood.
       if (
+        remarkCategory === "hack-fail" ||
         remarkCategory === "mistake-low" ||
         remarkCategory === "mistake-high"
       ) {

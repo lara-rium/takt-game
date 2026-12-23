@@ -7,12 +7,17 @@ import type { SuspicionSnapshot } from "../hooks/useSuspicionEngine";
 
 // Props contract for the compact audience suspicion meter docked to the bottom-left corner of the game stage.
 export interface AudienceMeterProps {
+  // Displays a paused badge when suspicion growth is temporarily frozen for minigame testing.
+  isPaused?: boolean;
   // Live suspicion and mood values from useSuspicionEngine; the 100% overload buffer stays hidden inside the engine.
   snapshot: SuspicionSnapshot;
 }
 
 // Compact single-row bottom-left audience suspicion gauge with the title badge repositioned inline beside the track.
-export function AudienceMeter({ snapshot }: AudienceMeterProps) {
+export function AudienceMeter({
+  isPaused = false,
+  snapshot,
+}: AudienceMeterProps) {
   const { audienceMood, suspicion } = snapshot;
 
   // True once suspicion hits 100% while the engine's hidden mercy buffer counts down toward game over.
@@ -85,7 +90,13 @@ export function AudienceMeter({ snapshot }: AudienceMeterProps) {
             ) : (
               <Smile className="h-3 w-3" />
             )}
-            <span>{isOverloaded ? "Cover Blown" : "Audience Suspicion"}</span>
+            <span>
+              {isOverloaded
+                ? "Cover Blown"
+                : isPaused
+                  ? "Suspicion Paused"
+                  : "Audience Suspicion"}
+            </span>
           </span>
 
           {/* Slim suspicion gauge track fills the remaining horizontal space of the shrunk bottom-left pill. */}

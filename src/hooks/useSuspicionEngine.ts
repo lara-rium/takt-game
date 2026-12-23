@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AudienceMood, GamePhase, PauseZone } from "../types";
 
 // Why suspicion last shifted so the meter can pick matching chaotic reactions and labels.
-export type SuspicionTrigger = "mistake" | "overload" | "pause" | "steady";
+export type SuspicionTrigger =
+  | "hack-fail"
+  | "mistake"
+  | "overload"
+  | "pause"
+  | "steady";
 
 // Read-only state exposed to the bottom audience meter and game shell.
 export interface SuspicionSnapshot {
@@ -30,6 +35,8 @@ export interface SuspicionSnapshot {
 
 // Configuration passed into the suspicion engine hook from App.
 export interface UseSuspicionEngineOptions {
+  // Freezes suspicion accumulation and game-over checks when true so minigames can be tested freely.
+  isPaused?: boolean;
   // Fires once when suspicion stays pinned at 100% long enough to exhaust the slack buffer.
   onGameOver: () => void;
   // Current run phase; the loop only advances while phase is "playing".
@@ -62,6 +69,10 @@ const CORRECT_KEY_RELIEF = 2.4;
 const MISTAKE_PENALTY = 6.5;
 // How long the chaotic typo spike stays visually active after a mistake.
 const MISTAKE_CHAOS_WINDOW_MILLISECONDS = 550;
+// Suspicion spike added whenever the player botches a covert hacking minigame step.
+const HACK_FAIL_PENALTY = 8.5;
+// How long a failed hack triggers the projector terminal glitch and audience whisper.
+const HACK_FAIL_CHAOS_WINDOW_MILLISECONDS = 720;
 // Hidden mercy window (1200ms, halved from 2400ms) at 100% suspicion before security ends the run; skipping this would trigger instant death on the first frame hitting 100%.
 const OVERLOAD_BUFFER_MILLISECONDS = 1200;
 // Extra buffer burn applied when the player makes a typo while already pinned at 100%.
@@ -162,6 +173,7 @@ function deriveAudienceMood(suspicion: number): AudienceMood {
 
 // Drives typing-speed-agnostic suspicion, pause forgiveness, chaotic rising intensity, and 100% game-over slack.
 export function useSuspicionEngine({
+  isPaused = false,
   onGameOver,
   phase,
   speechText,
@@ -184,6 +196,7 @@ export function useSuspicionEngine({
     cadenceMilliseconds: DEFAULT_CADENCE_MILLISECONDS,
     hasStarted: false,
     lastActivityTimestamp: 0,
+    lastHackFailTimestamp: 0,
     lastMistakeTimestamp: 0,
     lastTrigger: "steady" as SuspicionTrigger,
     mistakeCount: 0,
@@ -202,6 +215,7 @@ export function useSuspicionEngine({
       cadenceMilliseconds: DEFAULT_CADENCE_MILLISECONDS,
       hasStarted: false,
       lastActivityTimestamp: 0,
+      lastHackFailTimestamp: 0,
       lastMistakeTimestamp: 0,
       lastTrigger: "steady",
       mistakeCount: 0,
@@ -254,27 +268,61 @@ export function useSuspicionEngine({
   }, []);
 
   // Records a mistyped character: spikes suspicion, triggers chaos animation, and burns extra buffer if already overloaded.
-  const handleMistake = useCallback((nextTypedLength: number) => {
+  const handleMistake = useCallback(
+    (nextTypedLength: number) => {
+      const state = simulationReference.current;
+      const now = performance.now();
+
+      state.hasStarted = true;
+      state.lastActivityTimestamp = now;
+      state.lastMistakeTimestamp = now;
+      state.mistakeCount += 1;
+      state.typedLength = nextTypedLength;
+
+      // Skip suspicion penalties while paused for testing so the gauge stays flat.
+      if (isPaused) {
+        return;
+      }
+
+      state.suspicion = Math.min(100, state.suspicion + MISTAKE_PENALTY);
+      state.lastTrigger = "mistake";
+
+      // Additional mistakes while already at 100% chip away at the remaining slack buffer faster.
+      if (state.suspicion >= 100) {
+        state.overloadProgress = Math.min(
+          1,
+          state.overloadProgress + OVERLOAD_MISTAKE_BUMP,
+        );
+      }
+    },
+    [isPaused],
+  );
+
+  // Records a failed covert hack step: spikes suspicion, triggers a projector glitch flash, and leaves speech pause timers untouched.
+  const handleHackFail = useCallback(() => {
     const state = simulationReference.current;
     const now = performance.now();
 
-    state.hasStarted = true;
-    state.lastActivityTimestamp = now;
-    state.lastMistakeTimestamp = now;
+    state.lastHackFailTimestamp = now;
     state.mistakeCount += 1;
-    state.typedLength = nextTypedLength;
-    state.suspicion = Math.min(100, state.suspicion + MISTAKE_PENALTY);
-    state.lastTrigger = "mistake";
 
-    // Additional mistakes while already at 100% chip away at the remaining slack buffer faster.
+    // Keep suspicion frozen while paused for testing while still allowing visual fail flashes.
+    if (isPaused) {
+      state.lastTrigger = "hack-fail";
+      return;
+    }
+
+    state.suspicion = Math.min(100, state.suspicion + HACK_FAIL_PENALTY);
+    state.lastTrigger = "hack-fail";
+
+    // Botching a hack while already pinned at 100% eats into the hidden overload buffer faster.
     if (state.suspicion >= 100) {
       state.overloadProgress = Math.min(
         1,
         state.overloadProgress + OVERLOAD_MISTAKE_BUMP,
       );
     }
-  }, []);
-
+  }, [isPaused]);
   // Runs a smooth requestAnimationFrame tick while playing to detect pauses, scale chaos, and evaluate the 100% slack buffer.
   useEffect(() => {
     if (phase !== "playing") {
@@ -300,7 +348,8 @@ export function useSuspicionEngine({
       let isPauseClimbing = false;
       let zoneUrgency = 0;
 
-      if (state.hasStarted && pauseZone !== "idle") {
+      // Skip pause-driven suspicion climb while the progress bar is paused for testing.
+      if (!isPaused && state.hasStarted && pauseZone !== "idle") {
         const policy = PAUSE_ZONE_POLICIES[pauseZone];
         // Compute a WPM-agnostic grace period from the player's own rolling typing interval.
         const graceMilliseconds = Math.max(
@@ -330,7 +379,7 @@ export function useSuspicionEngine({
       }
 
       // Manage the 100% slack buffer: fill while pinned at 100%, drain quickly if the player rallies back below 100%.
-      if (state.suspicion >= 100) {
+      if (!isPaused && state.suspicion >= 100) {
         state.overloadProgress = Math.min(
           1,
           state.overloadProgress +
@@ -361,23 +410,33 @@ export function useSuspicionEngine({
         );
       }
 
-      // Keep mistake chaos alive briefly after each typo so every stumble visibly rattles the bar.
+      // Keep mistake and hack-fail chaos alive briefly so every stumble visibly rattles the bar and projector.
       const isMistakeFlashing =
         state.lastMistakeTimestamp > 0 &&
         currentFrameTimestamp - state.lastMistakeTimestamp <
           MISTAKE_CHAOS_WINDOW_MILLISECONDS;
+      const isHackFailFlashing =
+        state.lastHackFailTimestamp > 0 &&
+        currentFrameTimestamp - state.lastHackFailTimestamp <
+          HACK_FAIL_CHAOS_WINDOW_MILLISECONDS;
 
       const isOverloaded = state.suspicion >= 100;
-      const isRising = isPauseClimbing || isMistakeFlashing || isOverloaded;
+      const isRising =
+        isPauseClimbing ||
+        isMistakeFlashing ||
+        isHackFailFlashing ||
+        isOverloaded;
 
       // Blend active trigger severity with overall suspicion level to drive meter jitter and glitch effects.
       const baseChaos = isOverloaded
         ? 1
-        : isMistakeFlashing
-          ? 0.55 + (state.suspicion / 100) * 0.45
-          : isPauseClimbing
-            ? Math.min(1, 0.3 + zoneUrgency * 0.45 + (state.suspicion / 100) * 0.35)
-            : 0;
+        : isHackFailFlashing
+          ? 0.65 + (state.suspicion / 100) * 0.35
+          : isMistakeFlashing
+            ? 0.55 + (state.suspicion / 100) * 0.45
+            : isPauseClimbing
+              ? Math.min(1, 0.3 + zoneUrgency * 0.45 + (state.suspicion / 100) * 0.35)
+              : 0;
 
       setSnapshot({
         audienceMood: deriveAudienceMood(state.suspicion),
@@ -387,11 +446,13 @@ export function useSuspicionEngine({
         isRising,
         lastTrigger: isOverloaded
           ? "overload"
-          : isMistakeFlashing
-            ? "mistake"
-            : isPauseClimbing
-              ? "pause"
-              : "steady",
+          : isHackFailFlashing
+            ? "hack-fail"
+            : isMistakeFlashing
+              ? "mistake"
+              : isPauseClimbing
+                ? "pause"
+                : "steady",
         mistakeCount: state.mistakeCount,
         pauseZone,
         suspicion: state.suspicion,
@@ -401,12 +462,13 @@ export function useSuspicionEngine({
     }
 
     animationFrameId = window.requestAnimationFrame(stepFrame);
-    // Cancel the RAF loop cleanly whenever phase leaves "playing" or the script changes.
+    // Cancel the RAF loop cleanly whenever phase leaves "playing", pause mode flips, or the script changes.
     return () => window.cancelAnimationFrame(animationFrameId);
-  }, [phase, speechText]);
+  }, [isPaused, phase, speechText]);
 
   return {
     handleCorrectKey,
+    handleHackFail,
     handleMistake,
     resetEngine,
     snapshot,

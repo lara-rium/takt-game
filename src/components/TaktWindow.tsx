@@ -17,6 +17,8 @@ export interface TaktWindowProps {
   className?: string;
   // Bottom section content rendered by the hacking minigame agent; shows a standby panel when omitted.
   hackPanel?: ReactNode;
+  // Prevents switching focus to the breach bay before the player starts typing their keynote.
+  isHackLocked?: boolean;
   // Disables typing and Tab focus toggling when the run has ended (game over or victory).
   isInputDisabled?: boolean;
   // Called whenever the player switches focus via Tab or by clicking either section of the takt screen.
@@ -42,6 +44,7 @@ export function TaktWindow({
   activeFocus,
   className = "",
   hackPanel,
+  isHackLocked = false,
   isInputDisabled = false,
   onFocusChange,
   onSpeechComplete,
@@ -60,26 +63,34 @@ export function TaktWindow({
     setSpeechPercent(0);
   }, [speechResetKey, speechText]);
 
-  // Bind Tab globally so the player can snap keyboard focus between speaker notes and hacking without lifting their hands.
+  // Bind Tab and Escape globally so the player can snap keyboard focus between speaker notes and hacking without lifting their hands.
   useEffect(() => {
     if (isInputDisabled) {
       return;
     }
 
-    // Toggles focus between speech and hack on Tab press while blocking browser focus traversal.
-    function handleTabFocusSwitch(keyboardEvent: KeyboardEvent) {
-      if (keyboardEvent.key !== "Tab") {
+    // Toggles focus between speech and hack on Tab press (once hacking unlocks), and snaps back to speech on Escape.
+    function handleFocusSwitchKey(keyboardEvent: KeyboardEvent) {
+      if (keyboardEvent.key === "Tab") {
+        // Keep Tab inside the game instead of jumping focus to browser chrome.
+        keyboardEvent.preventDefault();
+        if (isHackLocked) {
+          return;
+        }
+        onFocusChange(activeFocus === "speech" ? "hack" : "speech");
         return;
       }
-      // Keep Tab inside the game instead of jumping focus to browser chrome.
-      keyboardEvent.preventDefault();
-      onFocusChange(activeFocus === "speech" ? "hack" : "speech");
+
+      if (keyboardEvent.key === "Escape" && activeFocus === "hack") {
+        keyboardEvent.preventDefault();
+        onFocusChange("speech");
+      }
     }
 
-    window.addEventListener("keydown", handleTabFocusSwitch);
+    window.addEventListener("keydown", handleFocusSwitchKey);
     // Clean up listener on unmount or focus change so stale closures never fire.
-    return () => window.removeEventListener("keydown", handleTabFocusSwitch);
-  }, [activeFocus, isInputDisabled, onFocusChange]);
+    return () => window.removeEventListener("keydown", handleFocusSwitchKey);
+  }, [activeFocus, isHackLocked, isInputDisabled, onFocusChange]);
 
   // Updates the local percentage pill and forwards the raw 0-to-1 progress up to the host game.
   function handleSpeechProgress(progress: number) {
@@ -120,7 +131,12 @@ export function TaktWindow({
         <div className="flex items-center gap-2">
           <Wifi className="h-3.5 w-3.5 text-cyan-400" />
           <button
-            className="flex cursor-pointer items-center gap-1.5 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-300 transition-colors hover:border-zinc-500"
+            className={`flex items-center gap-1.5 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-zinc-300 transition-colors ${
+              isHackLocked
+                ? "cursor-not-allowed opacity-50"
+                : "cursor-pointer hover:border-zinc-500"
+            }`}
+            disabled={isHackLocked}
             onClick={() => onFocusChange(isSpeechFocused ? "hack" : "speech")}
             type="button"
           >
@@ -190,14 +206,18 @@ export function TaktWindow({
         />
       </section>
 
-      {/* Bottom screen section: covert hacking minigame bay owned by another agent; clicking routes focus to hack. */}
+      {/* Bottom screen section: covert hacking minigame bay; clicking routes focus to hack only once unlocked. */}
       <section
         className={`relative min-h-[210px] rounded-b-[14px] bg-[radial-gradient(rgba(34,211,238,0.1)_1px,transparent_1px)] bg-[length:14px_14px] px-3.5 py-3 transition-colors ${
           isHackFocused
             ? "bg-zinc-950 ring-1 ring-inset ring-cyan-400/60"
             : "bg-zinc-950/90"
         }`}
-        onClick={() => onFocusChange("hack")}
+        onClick={() => {
+          if (!isHackLocked) {
+            onFocusChange("hack");
+          }
+        }}
       >
         {/* Compact section telemetry row announcing covert breach focus state. */}
         <div className="mb-2.5 flex items-center justify-between font-mono text-[10px] tracking-widest uppercase">
@@ -216,12 +236,14 @@ export function TaktWindow({
 
           <span
             className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
-              isHackFocused
-                ? "bg-cyan-400/15 text-cyan-300"
-                : "bg-zinc-800 text-zinc-500"
+              isHackLocked
+                ? "bg-zinc-800 text-amber-400/80"
+                : isHackFocused
+                  ? "bg-cyan-400/15 text-cyan-300"
+                  : "bg-zinc-800 text-zinc-500"
             }`}
           >
-            {isHackFocused ? "ARMED" : "STANDBY"}
+            {isHackLocked ? "LOCKED" : isHackFocused ? "ARMED" : "STANDBY"}
           </span>
         </div>
 
