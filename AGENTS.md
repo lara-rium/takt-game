@@ -63,6 +63,7 @@ All three views are visible simultaneously to create split-brain tension:
   - *Stage, Slides & Audience (Paper Mario):* Layered 2.5D pop-up diorama built with crisp SVG/HTML cutouts, bold dark outlines, paper drop shadows, 3D card-flip/tilt animations (`rotateX` / `rotateY`), and exaggerated comedic expressions.
   - *takt Device & Hacking UI (Operation: Tango):* Bold spy-thriller geometry, high-contrast colors, tactile clicker hardware frame, clean vector telemetry, and snappy tactical micro-interactions.
 - **Tone:** Chaotic, fast, goofy corporate heist comedy. High energy, punchy copy, absurd corporate jargon paired with frantic hacker panic.
+- **Copy & Punctuation:** Write all UI and display text—slide decks, audience quips, HUD labels, buttons, and overlays—with proper capitalization and punctuation (standard English sentence/title case, never all-lowercase). Keep only the product brand name `takt` and the typeable speaker notes script lowercase (speaker notes still keep punctuation for natural pause breaks, just no capitals so typing stays fluid).
 - **High-ROI Juice (Prioritize Early):**
   - Procedural **Web Audio API** sound effects (clicky keystrokes, slide clicker snaps, synth hack chimes, error buzzers, audience murmurs/gasps, rising tension pulse). Zero external audio hunting.
   - Spring-based animations (`motion/react`), screen shake on mistakes/glitches, pop-up comic reaction bubbles from the audience, and dramatic lighting/color shifts as suspicion climbs.

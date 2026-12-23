@@ -10,6 +10,14 @@ export type GamePhase = "lost" | "playing" | "title" | "won";
 // Input methods a hacking minigame requires so focus routing knows when to intercept keys.
 export type MinigameInputMode = "hybrid" | "keyboard" | "mouse";
 
+// Where the typing cursor sits inside the script so pause strictness and breather UI react to natural speech boundaries.
+export type PauseZone =
+  | "clause-break"
+  | "idle"
+  | "mid-word"
+  | "sentence-break"
+  | "word-break";
+
 // Shared props contract implemented by every hacking minigame in src/minigames/.
 export interface MinigameProps {
   // True when keyboard focus is routed to the hack panel instead of speaker notes.
