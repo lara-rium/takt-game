@@ -9,6 +9,8 @@ export type RemarkCategory =
   | "pause-mid-word"
   | "pause-sentence-break"
   | "pause-word-break"
+  | "pointer-hold"
+  | "pointer-release"
   | "suspicious"
   | "waiting";
 
@@ -101,6 +103,26 @@ export const AUDIENCE_REMARKS: Record<RemarkCategory, readonly string[]> = {
     "Feels like they forgot the next line.",
     "They're staring awfully hard at that clicker.",
     "Uh... you good up there?",
+  ],
+  // Subtle remarks when the speaker fails to shine the laser on the active slide target while talking about it.
+  "pointer-hold": [
+    "Are they going to point at the chart or...?",
+    "Did they forget they're holding a laser pointer?",
+    "Hello? Which box on that slide?",
+    "I have no idea which number they mean.",
+    "Is their laser pointer dead?",
+    "That laser is wandering everywhere except the chart.",
+    "Wait, which part of the slide are they talking about?",
+  ],
+  // Subtle remarks when the speaker awkwardly leaves the laser parked on an old slide spot after moving on.
+  "pointer-release": [
+    "Are they just gonna leave that red dot parked there?",
+    "Did their hand freeze on the pointer?",
+    "Okay, you can turn the laser off now.",
+    "Someone tell them the laser is still stuck on that label.",
+    "Uh, they're still shining the laser on the last point...",
+    "We've moved on, why are they still pointing there?",
+    "Why is the red dot still sitting on that box?",
   ],
   // High-suspicion steady state: hushed distrust across the conference table.
   suspicious: [

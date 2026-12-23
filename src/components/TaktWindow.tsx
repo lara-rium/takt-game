@@ -1,11 +1,25 @@
 // Crisp tactical icons from lucide-react give the takt bezel its Operation: Tango spy-hardware identity.
-import { ArrowRight, Mic, Radio, Terminal, Wifi } from "lucide-react";
+import {
+  ArrowRight,
+  Crosshair,
+  Mic,
+  MoveUpRight,
+  Radio,
+  Terminal,
+  Wifi,
+} from "lucide-react";
 // Motion drives the subtle focus ring transitions, hardware mount, and pop-out side clicker prompt.
 import { AnimatePresence, motion } from "motion/react";
 // React hooks and types support the hack panel slot, progress display, and Tab focus switching.
 import { type ReactNode, useEffect, useState } from "react";
-// Shared types keep keyboard focus routing and safe pause indicators aligned with the rest of the game engine.
-import type { ActiveFocus, PauseZone } from "../types";
+// Shared types keep keyboard focus routing, safe pause indicators, and slide-pointer cues aligned with the rest of the game engine.
+import type {
+  ActiveFocus,
+  PauseZone,
+  PointerCueMode,
+  PointerCueStatus,
+  SlidePointerCue,
+} from "../types";
 // Embed the 2-line Monkeytype teleprompter in the top section of the takt screen.
 import { SpeakerNotes } from "./SpeakerNotes";
 
@@ -13,6 +27,8 @@ import { SpeakerNotes } from "./SpeakerNotes";
 export interface TaktWindowProps {
   // Controls whether keyboard input currently routes to speaker notes ("speech") or the bottom hack slot ("hack").
   activeFocus: ActiveFocus;
+  // Active speech-synced slide pointer cue shown as a live reminder badge in the Speaker Notes header.
+  activePointerCue?: SlidePointerCue | null;
   // Unlocks the physical Next Slide clicker button once the current slide's speaker notes are fully typed.
   canAdvanceSlide?: boolean;
   // Optional extra classes so the host scene can override corner placement or z-index if needed.
@@ -23,6 +39,8 @@ export interface TaktWindowProps {
   isHackLocked?: boolean;
   // Disables typing and Tab focus toggling when the run has ended (game over or victory).
   isInputDisabled?: boolean;
+  // True while the player's laser dot is currently hovering on the active slide target.
+  isLaserHoveringTarget?: boolean;
   // Called whenever the player switches focus via Tab or by clicking either section of the takt screen.
   onFocusChange: (nextFocus: ActiveFocus) => void;
   // Triggered exclusively when the player clicks the tactile Next Slide button on the takt clicker.
@@ -37,6 +55,12 @@ export interface TaktWindowProps {
   onSpeechProgress?: (progress: number) => void;
   // Current speech boundary used to flash a calm BREATHER pill right inside the teleprompter header.
   pauseZone?: PauseZone;
+  // Whether activePointerCue currently requires holding the laser on target ("hold") or moving it off ("release").
+  pointerCueMode?: PointerCueMode;
+  // Speech-synced hover areas highlighted directly inside SpeakerNotes so players see where each laser cue begins and ends.
+  pointerCues?: SlidePointerCue[];
+  // Resolution statuses for pointerCues so completed and missed speech areas update visually.
+  pointerCueStatuses?: Record<string, PointerCueStatus>;
   // Incrementing key forces SpeakerNotes to reset cleanly on replay even when speechText is unchanged.
   speechResetKey?: number;
   // Current presentation notes script shown in the 2-line Monkeytype viewport.
@@ -46,11 +70,13 @@ export interface TaktWindowProps {
 // Non-draggable takt handheld overlay pinned on top of the game camera view with top speaker notes and bottom hack bay.
 export function TaktWindow({
   activeFocus,
+  activePointerCue = null,
   canAdvanceSlide = false,
   className = "",
   hackPanel,
   isHackLocked = false,
   isInputDisabled = false,
+  isLaserHoveringTarget = false,
   onFocusChange,
   onNextSlide,
   onSpeechComplete,
@@ -58,6 +84,9 @@ export function TaktWindow({
   onSpeechMistake,
   onSpeechProgress,
   pauseZone = "idle",
+  pointerCueMode = "hold",
+  pointerCues = [],
+  pointerCueStatuses = {},
   speechResetKey = 0,
   speechText,
 }: TaktWindowProps) {
@@ -245,6 +274,35 @@ export function TaktWindow({
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Live cue badge right beside the teleprompter tracking hold, locked, and stop-hovering states. */}
+            {activePointerCue && (
+              <span
+                className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[9px] font-bold ${
+                  pointerCueMode === "release"
+                    ? "animate-pulse border-amber-400/80 bg-amber-500/20 text-amber-200"
+                    : isLaserHoveringTarget
+                      ? "border-emerald-400/75 bg-emerald-500/20 text-emerald-200"
+                      : "animate-pulse border-rose-400/75 bg-rose-500/20 text-rose-200"
+                }`}
+              >
+                {pointerCueMode === "release" ? (
+                  <>
+                    <MoveUpRight className="h-2.5 w-2.5" />
+                    <span>Stop Hover</span>
+                  </>
+                ) : isLaserHoveringTarget ? (
+                  <>
+                    <Crosshair className="h-2.5 w-2.5" />
+                    <span>Laser Locked</span>
+                  </>
+                ) : (
+                  <>
+                    <Crosshair className="h-2.5 w-2.5" />
+                    <span>Hold Laser</span>
+                  </>
+                )}
+              </span>
+            )}
             {/* Instant visual cue right beside the notes when the player can safely pause between sentences. */}
             {isSafeBreather && (
               <span className="rounded border border-cyan-400/60 bg-cyan-400/15 px-1.5 py-0.5 text-[9px] font-bold text-cyan-200">
@@ -267,11 +325,18 @@ export function TaktWindow({
         {/* Keying SpeakerNotes by run and script resets typed state cleanly on replay or when loading a new slide script. */}
         <SpeakerNotes
           isFocused={isSpeechFocused && !isInputDisabled}
+          isLaserLocked={
+            activePointerCue !== null &&
+            pointerCueMode === "hold" &&
+            isLaserHoveringTarget
+          }
           key={`${speechResetKey}-${speechText}`}
           onComplete={onSpeechComplete}
           onCorrectKey={onSpeechCorrectKey}
           onMistake={onSpeechMistake}
           onProgress={handleSpeechProgress}
+          pointerCues={pointerCues}
+          pointerCueStatuses={pointerCueStatuses}
           speechText={speechText}
         />
       </section>

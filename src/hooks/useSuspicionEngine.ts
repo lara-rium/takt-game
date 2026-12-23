@@ -1,7 +1,12 @@
 // React hooks manage the real-time animation loop, mutable timing refs, and reactive HUD snapshot for the audience meter.
 import { useCallback, useEffect, useRef, useState } from "react";
-// Shared types align audience mood, game phase, and speech pause zones with the rest of the game.
-import type { AudienceMood, GamePhase, PauseZone } from "../types";
+// Shared types align audience mood, game phase, pointer cue phases, and speech pause zones with the rest of the game.
+import type {
+  AudienceMood,
+  GamePhase,
+  PauseZone,
+  PointerCueMode,
+} from "../types";
 
 // Why suspicion last shifted so the meter can pick matching chaotic reactions and labels.
 export type SuspicionTrigger =
@@ -9,6 +14,8 @@ export type SuspicionTrigger =
   | "mistake"
   | "overload"
   | "pause"
+  | "pointer-hold"
+  | "pointer-release"
   | "steady";
 
 // Read-only state exposed to the bottom audience meter and game shell.
@@ -67,6 +74,12 @@ const CADENCE_SAMPLE_CEILING_MILLISECONDS = 1800;
 const CORRECT_KEY_RELIEF = 2.4;
 // Immediate suspicion spike added on every mistyped character.
 const MISTAKE_PENALTY = 6.5;
+// Suspicion reduced when the player cleanly holds the laser through a speech area and stops hovering afterward.
+const POINTER_HIT_RELIEF = 8;
+// Suspicion spike applied when the player types past a pointer cue without ever hovering on it.
+const POINTER_MISS_PENALTY = 14;
+// Continuous suspicion added per second when the player fails to hover during an active speech area or keeps hovering after it ends.
+const POINTER_VIOLATION_RISE_PER_SECOND = 15;
 // How long the chaotic typo spike stays visually active after a mistake.
 const MISTAKE_CHAOS_WINDOW_MILLISECONDS = 550;
 // Suspicion spike added whenever the player botches a covert hacking minigame step.
@@ -206,11 +219,16 @@ export function useSuspicionEngine({
     cadenceMilliseconds: DEFAULT_CADENCE_MILLISECONDS,
     hasStarted: false,
     lastActivityTimestamp: 0,
+    lastErrorTrigger: "mistake" as
+      | "mistake"
+      | "pointer-hold"
+      | "pointer-release",
     lastHackFailTimestamp: 0,
     lastMistakeTimestamp: 0,
     lastTrigger: "steady" as SuspicionTrigger,
     mistakeCount: 0,
     overloadProgress: 0,
+    pointerViolationMode: null as PointerCueMode | null,
     suspicion: 0,
     typedLength: 0,
   });
@@ -225,11 +243,13 @@ export function useSuspicionEngine({
       cadenceMilliseconds: DEFAULT_CADENCE_MILLISECONDS,
       hasStarted: false,
       lastActivityTimestamp: 0,
+      lastErrorTrigger: "mistake",
       lastHackFailTimestamp: 0,
       lastMistakeTimestamp: 0,
       lastTrigger: "steady",
       mistakeCount: 0,
       overloadProgress: 0,
+      pointerViolationMode: null,
       suspicion: 0,
       typedLength: 0,
     };
@@ -285,6 +305,7 @@ export function useSuspicionEngine({
 
       state.hasStarted = true;
       state.lastActivityTimestamp = now;
+      state.lastErrorTrigger = "mistake";
       state.lastMistakeTimestamp = now;
       state.mistakeCount += 1;
       state.typedLength = nextTypedLength;
@@ -342,6 +363,59 @@ export function useSuspicionEngine({
     // Refresh the pause clock on slide flip so the new slide's breather window begins cleanly right as it appears.
     state.lastActivityTimestamp = performance.now();
   }, []);
+
+  // Rewards completing a slide laser-pointer cue by cooling suspicion without skewing the player's typing cadence.
+  const handlePointerHit = useCallback(() => {
+    const state = simulationReference.current;
+    state.suspicion = Math.max(0, state.suspicion - POINTER_HIT_RELIEF);
+    state.lastTrigger = "steady";
+  }, []);
+
+  // Penalizes missing a slide laser-pointer cue and routes AudienceMeter to a matching random pointer remark pool.
+  const handlePointerMiss = useCallback(
+    (missedMode: PointerCueMode) => {
+      const state = simulationReference.current;
+      const now = performance.now();
+      const pointerTrigger =
+        missedMode === "release" ? "pointer-release" : "pointer-hold";
+
+      state.hasStarted = true;
+      state.lastErrorTrigger = pointerTrigger;
+      state.lastMistakeTimestamp = now;
+      // Increment mistakeCount so crowd remarks roll a fresh random pointer whisper instead of staying on the prior remark.
+      state.mistakeCount += 1;
+
+      if (isPaused) {
+        state.lastTrigger = pointerTrigger;
+        return;
+      }
+
+      state.suspicion = Math.min(100, state.suspicion + POINTER_MISS_PENALTY);
+      state.lastTrigger = pointerTrigger;
+
+      // Missing a slide cue while already pinned at 100% burns extra overload slack buffer.
+      if (state.suspicion >= 100) {
+        state.overloadProgress = Math.min(
+          1,
+          state.overloadProgress + OVERLOAD_MISTAKE_BUMP,
+        );
+      }
+    },
+    [isPaused],
+  );
+
+  // Toggles continuous laser-pointer suspicion pressure and triggers a fresh pointer remark whenever a new violation starts.
+  const setPointerViolation = useCallback(
+    (violationMode: PointerCueMode | null) => {
+      const state = simulationReference.current;
+      // Bump mistakeCount only on transitions into a new violation mode so the crowd murmurs once per slip instead of spamming every frame.
+      if (violationMode !== null && state.pointerViolationMode !== violationMode) {
+        state.mistakeCount += 1;
+      }
+      state.pointerViolationMode = violationMode;
+    },
+    [],
+  );
   // Runs a smooth requestAnimationFrame tick while playing to detect pauses, scale chaos, and evaluate the 100% slack buffer.
   useEffect(() => {
     if (phase !== "playing") {
@@ -402,6 +476,23 @@ export function useSuspicionEngine({
         }
       }
 
+      // Apply continuous suspicion climb whenever the laser is off-target during a hold area or still lingering after the area ended.
+      const pointerTrigger =
+        state.pointerViolationMode === "release"
+          ? "pointer-release"
+          : state.pointerViolationMode === "hold"
+            ? "pointer-hold"
+            : null;
+      const isPointerClimbing =
+        !isPaused && state.hasStarted && pointerTrigger !== null;
+      if (isPointerClimbing && pointerTrigger !== null) {
+        state.suspicion = Math.min(
+          100,
+          state.suspicion + POINTER_VIOLATION_RISE_PER_SECOND * deltaSeconds,
+        );
+        state.lastTrigger = pointerTrigger;
+      }
+
       // Manage the 100% slack buffer: fill while pinned at 100%, drain quickly if the player rallies back below 100%.
       if (!isPaused && state.suspicion >= 100) {
         state.overloadProgress = Math.min(
@@ -447,6 +538,7 @@ export function useSuspicionEngine({
       const isOverloaded = state.suspicion >= 100;
       const isRising =
         isPauseClimbing ||
+        isPointerClimbing ||
         isMistakeFlashing ||
         isHackFailFlashing ||
         isOverloaded;
@@ -456,7 +548,7 @@ export function useSuspicionEngine({
         ? 1
         : isHackFailFlashing
           ? 0.65 + (state.suspicion / 100) * 0.35
-          : isMistakeFlashing
+          : isMistakeFlashing || isPointerClimbing
             ? 0.55 + (state.suspicion / 100) * 0.45
             : isPauseClimbing
               ? Math.min(1, 0.3 + zoneUrgency * 0.45 + (state.suspicion / 100) * 0.35)
@@ -472,11 +564,13 @@ export function useSuspicionEngine({
           ? "overload"
           : isHackFailFlashing
             ? "hack-fail"
-            : isMistakeFlashing
-              ? "mistake"
-              : isPauseClimbing
-                ? "pause"
-                : "steady",
+            : isPointerClimbing && pointerTrigger !== null
+              ? pointerTrigger
+              : isMistakeFlashing
+                ? state.lastErrorTrigger
+                : isPauseClimbing
+                  ? "pause"
+                  : "steady",
         mistakeCount: state.mistakeCount,
         pauseZone,
         suspicion: state.suspicion,
@@ -494,8 +588,11 @@ export function useSuspicionEngine({
     handleCorrectKey,
     handleHackFail,
     handleMistake,
+    handlePointerHit,
+    handlePointerMiss,
     resetEngine,
     resetSlideCursor,
+    setPointerViolation,
     snapshot,
   };
 }

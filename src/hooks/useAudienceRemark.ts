@@ -36,6 +36,13 @@ function getRemarkCategory(snapshot: SuspicionSnapshot): RemarkCategory {
   if (!snapshot.hasStarted) {
     return "waiting";
   }
+  // Route laser-pointer slip-ups to dedicated hold vs. release crowd whispers.
+  if (
+    snapshot.lastTrigger === "pointer-hold" ||
+    snapshot.lastTrigger === "pointer-release"
+  ) {
+    return snapshot.lastTrigger;
+  }
   // Split typo remarks into casual slips vs sharper disbelief based on current suspicion.
   if (snapshot.lastTrigger === "mistake") {
     return snapshot.suspicion >= 60 ? "mistake-high" : "mistake-low";
@@ -72,7 +79,9 @@ function isErrorRemarkCategory(category: RemarkCategory): boolean {
     category === "overload" ||
     category === "pause-mid-word" ||
     category === "pause-sentence-break" ||
-    category === "pause-word-break"
+    category === "pause-word-break" ||
+    category === "pointer-hold" ||
+    category === "pointer-release"
   );
 }
 
@@ -190,11 +199,13 @@ export function useAudienceRemark(
       }
       pushNextRemark(remarkCategory, true);
 
-      // Keep typo and hack-fail bubbles readable for MISTAKE_REMARK_HOLD_MILLISECONDS before returning to ambient crowd mood.
+      // Keep typo, hack-fail, and pointer-slip bubbles readable for MISTAKE_REMARK_HOLD_MILLISECONDS before returning to ambient crowd mood.
       if (
         remarkCategory === "hack-fail" ||
         remarkCategory === "mistake-low" ||
-        remarkCategory === "mistake-high"
+        remarkCategory === "mistake-high" ||
+        remarkCategory === "pointer-hold" ||
+        remarkCategory === "pointer-release"
       ) {
         mistakeHoldTimerReference.current = window.setTimeout(() => {
           mistakeHoldTimerReference.current = null;

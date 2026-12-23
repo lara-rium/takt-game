@@ -2,18 +2,22 @@
 import { Banknote, RotateCcw, ShieldAlert, Trophy } from "lucide-react";
 // Motion animates the chaotic danger edge vignette and pop-in game-over / victory cards.
 import { AnimatePresence, motion } from "motion/react";
-// React hooks manage focus routing, run phase, slide sync, and replay counters.
-import { useCallback, useEffect, useState } from "react";
+// React hooks manage focus routing, run phase, slide sync, pointer cues, and replay counters.
+import { useCallback, useEffect, useRef, useState } from "react";
 // Bottom-of-game audience suspicion gauge showing crowd mood, safe breathers, and 100% slack buffer.
 import { AudienceMeter } from "./components/AudienceMeter";
 // Top-left stolen-money score tracker that escalates as the player completes hacking minigames.
 import { LootTracker } from "./components/LootTracker";
 // Corporate 50-slide keynote deck renderer projected onto the stage curtain.
 import { PresentationScreen } from "./components/PresentationScreen";
+// Resolution notice type passed to PresentationScreen so hit/miss pop badges appear over resolved slide targets.
+import type { CueResolutionNotice } from "./components/presentation/SlideLaserOverlay";
 // Paper Mario–style 2.5D corporate auditorium hosting the presenter, crowd cutouts, and projection curtain.
 import { Stage } from "./components/Stage";
 // Floating non-draggable takt display overlay hooked onto the game viewport.
 import { TaktWindow } from "./components/TaktWindow";
+// Dummy speech-synced laser pointer cues; another agent will swap these for real speech triggers and slide elements.
+import { samplePointerCues } from "./data/pointerCues";
 // Full 50-slide bank presentation deck with synced per-slide speaker notes rendered inside PresentationScreen and TaktWindow.
 import { presentationSlides } from "./data/slides";
 // Heist money tracker state and USD formatter awarded on every completed hacking minigame.
@@ -24,8 +28,14 @@ import { useSuspicionEngine } from "./hooks/useSuspicionEngine";
 import { HackBay } from "./minigames/HackBay";
 // Full pool of registered hacking minigames plus its entry type so each round can draw a random five-stage lineup.
 import { type MinigameDefinition, minigameRegistry } from "./minigames/registry";
-// Shared unions keep focus and phase state aligned across components.
-import type { ActiveFocus, GamePhase } from "./types";
+// Shared unions and cue interfaces keep focus, phase, and laser-target state aligned across components.
+import type {
+  ActiveFocus,
+  GamePhase,
+  PointerCueMode,
+  PointerCueStatus,
+  SlidePointerCue,
+} from "./types";
 
 // Delay in milliseconds before showing the Game Over card so the guard finishes sprinting across the stage and grabbing the presenter first.
 const CAPTURE_OVERLAY_DELAY_MILLISECONDS = 1650;
@@ -69,12 +79,24 @@ export function App() {
   const [activeFocus, setActiveFocus] = useState<ActiveFocus>("speech");
   // Zero-based index into roundMinigames tracking how many of the five bank hack stages are complete.
   const [hackStageIndex, setHackStageIndex] = useState(0);
+  // True while the player's laser dot is positioned over the currently displayed slide target.
+  const [isHoveringPointerTarget, setIsHoveringPointerTarget] = useState(false);
   // Unlocks the takt Next Slide clicker button once the current slide's speaker notes are fully typed.
   const [isSlideSpeechComplete, setIsSlideSpeechComplete] = useState(false);
+  // Most recent completed or missed cue notice forwarded to PresentationScreen for its floating confirmation pop.
+  const [lastPointerResolution, setLastPointerResolution] =
+    useState<CueResolutionNotice | null>(null);
   // Explains whether a lost run ended from 100% suspicion or wrapping the speech before breaching all five stages.
   const [loseReason, setLoseReason] = useState<LoseReason>("suspicion");
   // Controls whether the current run is live, busted by security, or completed cleanly.
   const [phase, setPhase] = useState<GamePhase>("playing");
+  // Maps resolved pointer cue ids to "completed" or "missed" so both slide targets and SpeakerNotes hover areas stay synced.
+  const [pointerCueStatuses, setPointerCueStatuses] = useState<
+    Record<string, PointerCueStatus>
+  >({});
+  // Cue whose speech area just finished while the player was still hovering; stays active in "release" mode until they move the laser off.
+  const [releasingPointerCue, setReleasingPointerCue] =
+    useState<SlidePointerCue | null>(null);
   // Stores the five randomly picked, shuffled minigames for the active round; the lazy initializer callback runs only on mount instead of reshuffling on every render.
   const [roundMinigames, setRoundMinigames] = useState<MinigameDefinition[]>(
     () => pickRoundMinigames(minigameRegistry),
@@ -85,6 +107,15 @@ export function App() {
   const [showEndOverlay, setShowEndOverlay] = useState(false);
   // Single source of truth indexing both the projected slide and its matching teleprompter speech.
   const [slideIndex, setSlideIndex] = useState(0);
+  // Exact character index reached in the active slide's speakerNotes so slide pointer cues activate and expire on speech boundaries.
+  const [typedLength, setTypedLength] = useState(0);
+
+  // Synchronous mirrors kept in refs so rapid typing and pointer-leave events never evaluate stale state.
+  const isHoveringPointerTargetReference = useRef(false);
+  const pointerCueStatusesReference = useRef<Record<string, PointerCueStatus>>(
+    {},
+  );
+  const releasingPointerCueReference = useRef<SlidePointerCue | null>(null);
 
   // Pull the active slide directly so visuals and speaker notes can never drift out of sync.
   const currentSlide = presentationSlides[slideIndex];
@@ -104,13 +135,16 @@ export function App() {
     totalLoot,
   } = useHeistLoot();
 
-  // Live WPM-agnostic suspicion loop driven by speech keystrokes, hack blunders, and pause zones for the active slide.
+  // Live WPM-agnostic suspicion loop driven by speech keystrokes, hack blunders, pause zones, and slide laser cues for the active slide.
   const {
     handleCorrectKey,
     handleHackFail,
     handleMistake,
+    handlePointerHit,
+    handlePointerMiss,
     resetEngine,
     resetSlideCursor,
+    setPointerViolation,
     snapshot,
   } = useSuspicionEngine({
     isPaused: IS_SUSPICION_PAUSED,
@@ -137,6 +171,111 @@ export function App() {
     [awardMinigameCompletion, phase, roundMinigames],
   );
 
+  // Resolves a cue once with its final outcome, triggering suspicion reward/penalty, floating slide feedback, and matching crowd remarks.
+  const resolvePointerCue = useCallback(
+    (
+      cue: SlidePointerCue,
+      status: PointerCueStatus,
+      missedMode: PointerCueMode = "hold",
+    ) => {
+      if (cue.id in pointerCueStatusesReference.current) {
+        return;
+      }
+
+      const nextStatuses: Record<string, PointerCueStatus> = {
+        ...pointerCueStatusesReference.current,
+        [cue.id]: status,
+      };
+      pointerCueStatusesReference.current = nextStatuses;
+      setPointerCueStatuses(nextStatuses);
+      setLastPointerResolution({ cue, status });
+
+      if (status === "completed") {
+        handlePointerHit();
+      } else {
+        handlePointerMiss(missedMode);
+      }
+    },
+    [handlePointerHit, handlePointerMiss],
+  );
+
+  // Advances cue boundaries as typing progresses: hovering through endCharIndex enters "release" mode; failing to hold through endCharIndex misses the cue.
+  const evaluatePointerCueBoundaries = useCallback(
+    (nextTypedLength: number) => {
+      // If the player ignored a "release" prompt all the way into the next speech cue, miss the old one so the new cue takes over.
+      const pendingReleaseCue = releasingPointerCueReference.current;
+      if (pendingReleaseCue) {
+        const enteredNextCue = samplePointerCues.some(
+          (pointerCue) =>
+            pointerCue.id !== pendingReleaseCue.id &&
+            !(pointerCue.id in pointerCueStatusesReference.current) &&
+            nextTypedLength >= pointerCue.startCharIndex,
+        );
+        if (enteredNextCue) {
+          releasingPointerCueReference.current = null;
+          setReleasingPointerCue(null);
+          resolvePointerCue(pendingReleaseCue, "missed", "release");
+        }
+      }
+
+      const expiredHoldCues = samplePointerCues.filter(
+        (pointerCue) =>
+          nextTypedLength >= pointerCue.endCharIndex &&
+          !(pointerCue.id in pointerCueStatusesReference.current) &&
+          releasingPointerCueReference.current?.id !== pointerCue.id,
+      );
+
+      for (const expiredCue of expiredHoldCues) {
+        if (isHoveringPointerTargetReference.current) {
+          // Player kept hovering until they finished typing the speech area; now they must stop hovering to complete it cleanly.
+          releasingPointerCueReference.current = expiredCue;
+          setReleasingPointerCue(expiredCue);
+        } else {
+          // Player was not hovering when the speech area ended, so the cue counts as missed.
+          resolvePointerCue(expiredCue, "missed");
+        }
+      }
+    },
+    [resolvePointerCue],
+  );
+
+  // Tracks live laser hover and completes a releasing cue the moment the player moves the laser off the target.
+  const handleLaserHoverChange = useCallback(
+    (nextIsHovering: boolean) => {
+      isHoveringPointerTargetReference.current = nextIsHovering;
+      setIsHoveringPointerTarget(nextIsHovering);
+
+      const pendingReleaseCue = releasingPointerCueReference.current;
+      if (!nextIsHovering && pendingReleaseCue) {
+        releasingPointerCueReference.current = null;
+        setReleasingPointerCue(null);
+        setPointerViolation(null);
+        resolvePointerCue(pendingReleaseCue, "completed");
+      }
+    },
+    [resolvePointerCue, setPointerViolation],
+  );
+
+  // Forwards accurate keystrokes to the suspicion engine while advancing speech-synced pointer cue tracking.
+  const handleSpeechCorrectKey = useCallback(
+    (nextTypedLength: number) => {
+      setTypedLength(nextTypedLength);
+      handleCorrectKey(nextTypedLength);
+      evaluatePointerCueBoundaries(nextTypedLength);
+    },
+    [evaluatePointerCueBoundaries, handleCorrectKey],
+  );
+
+  // Forwards mistyped keystrokes to the suspicion engine while still evaluating cue windows since typos advance the caret.
+  const handleSpeechMistake = useCallback(
+    (nextTypedLength: number) => {
+      setTypedLength(nextTypedLength);
+      handleMistake(nextTypedLength);
+      evaluatePointerCueBoundaries(nextTypedLength);
+    },
+    [evaluatePointerCueBoundaries, handleMistake],
+  );
+
   // Unlocks the takt clicker button when the active slide's notes finish, or resolves win/loss after the final slide based on hack completion.
   const handleSpeechComplete = useCallback(() => {
     if (slideIndex < presentationSlides.length - 1) {
@@ -159,26 +298,43 @@ export function App() {
       return;
     }
 
-    // Zero the engine's slide caret and refresh its pause timer before flipping slides so the incoming slide starts with a clean breather.
+    // Zero the engine's slide caret and reset per-slide pointer cue state before flipping slides so the incoming slide starts cleanly.
     resetSlideCursor();
+    setPointerViolation(null);
+    isHoveringPointerTargetReference.current = false;
+    pointerCueStatusesReference.current = {};
+    releasingPointerCueReference.current = null;
+    setIsHoveringPointerTarget(false);
     setIsSlideSpeechComplete(false);
+    setLastPointerResolution(null);
+    setPointerCueStatuses({});
+    setReleasingPointerCue(null);
     setSlideIndex((currentSlideIndex) => currentSlideIndex + 1);
-  }, [isSlideSpeechComplete, resetSlideCursor, slideIndex]);
+    setTypedLength(0);
+  }, [isSlideSpeechComplete, resetSlideCursor, setPointerViolation, slideIndex]);
 
-  // Resets suspicion, stolen loot, hack stages, randomized round lineup, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
+  // Resets suspicion, stolen loot, hack stages, randomized round lineup, pointer cues, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
   const handleRestart = useCallback(() => {
     resetEngine();
     resetLoot();
+    isHoveringPointerTargetReference.current = false;
+    pointerCueStatusesReference.current = {};
+    releasingPointerCueReference.current = null;
     setActiveFocus("speech");
     setHackStageIndex(0);
+    setIsHoveringPointerTarget(false);
     setIsSlideSpeechComplete(false);
+    setLastPointerResolution(null);
     setLoseReason("suspicion");
     setPhase("playing");
+    setPointerCueStatuses({});
+    setReleasingPointerCue(null);
     // Draws a fresh random five-minigame sequence so replays never repeat the exact same static lineup.
     setRoundMinigames(pickRoundMinigames(minigameRegistry));
     setRunCount((previousRunCount) => previousRunCount + 1);
     setShowEndOverlay(false);
     setSlideIndex(0);
+    setTypedLength(0);
   }, [resetEngine, resetLoot]);
 
   // Shows the victory modal immediately on win, while giving the security guard a brief spotlight beat to catch the player on loss.
@@ -215,6 +371,28 @@ export function App() {
     window.addEventListener("keydown", handleRestartHotkey);
     return () => window.removeEventListener("keydown", handleRestartHotkey);
   }, [handleRestart, showEndOverlay]);
+
+  // Picks the first unresolved dummy pointer cue whose speech character window contains the current typing caret.
+  const holdingPointerCue =
+    samplePointerCues.find(
+      (pointerCue) =>
+        typedLength >= pointerCue.startCharIndex &&
+        typedLength < pointerCue.endCharIndex &&
+        !(pointerCue.id in pointerCueStatuses),
+    ) ?? null;
+
+  // Keep a finished cue mounted in "release" mode until the player stops hovering over it; otherwise display any active hold cue.
+  const activePointerCue = releasingPointerCue ?? holdingPointerCue;
+  const activePointerCueMode: PointerCueMode = releasingPointerCue
+    ? "release"
+    : "hold";
+
+  // Normalized 0-to-1 speech progress inside the active hold cue window driving the target's remaining-phrase bar.
+  const pointerCueWindowProgress =
+    holdingPointerCue && !releasingPointerCue
+      ? (typedLength - holdingPointerCue.startCharIndex) /
+        (holdingPointerCue.endCharIndex - holdingPointerCue.startCharIndex)
+      : 0;
 
   // Flashes the accidental speaker-feed terminal leak on the stage screen during overload, failed hacks, or high-suspicion typos.
   const isSlideGlitching =
@@ -255,7 +433,14 @@ export function App() {
         phase={phase}
         presentation={
           <PresentationScreen
+            activePointerCue={activePointerCue}
             isGlitching={isSlideGlitching}
+            isLaserDisabled={phase !== "playing"}
+            lastPointerResolution={lastPointerResolution}
+            onLaserHoverChange={handleLaserHoverChange}
+            onPointerViolationChange={setPointerViolation}
+            pointerCueMode={activePointerCueMode}
+            pointerCueWindowProgress={pointerCueWindowProgress}
             slideIndex={slideIndex}
           />
         }
@@ -281,6 +466,7 @@ export function App() {
       {/* Fixed non-draggable takt screen layered over the game scene alongside the bottom audience meter. */}
       <TaktWindow
         activeFocus={activeFocus}
+        activePointerCue={activePointerCue}
         canAdvanceSlide={isSlideSpeechComplete}
         hackPanel={
           <HackBay
@@ -297,6 +483,7 @@ export function App() {
         }
         isHackLocked={isHackLocked}
         isInputDisabled={phase !== "playing"}
+        isLaserHoveringTarget={isHoveringPointerTarget}
         onFocusChange={(nextFocus) => {
           if (nextFocus === "hack" && isHackLocked) {
             return;
@@ -305,9 +492,12 @@ export function App() {
         }}
         onNextSlide={handleNextSlide}
         onSpeechComplete={handleSpeechComplete}
-        onSpeechCorrectKey={handleCorrectKey}
-        onSpeechMistake={handleMistake}
+        onSpeechCorrectKey={handleSpeechCorrectKey}
+        onSpeechMistake={handleSpeechMistake}
         pauseZone={snapshot.pauseZone}
+        pointerCueMode={activePointerCueMode}
+        pointerCues={samplePointerCues}
+        pointerCueStatuses={pointerCueStatuses}
         speechResetKey={runCount}
         speechText={currentSlide.speakerNotes}
       />

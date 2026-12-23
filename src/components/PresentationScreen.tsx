@@ -23,6 +23,13 @@ import {
   type PresentationSlide,
   type TitleSlide,
 } from "../data/slides";
+// Import the shared slide pointer cue types for laser-target props.
+import type { PointerCueMode, SlidePointerCue } from "../types";
+// Import the slide-only laser pointer cursor and hold-then-release dummy target overlay.
+import {
+  SlideLaserOverlay,
+  type CueResolutionNotice,
+} from "./presentation/SlideLaserOverlay";
 // Import all 14 corporate layout renderers and department theme palettes.
 import {
   BarChartSlideBody,
@@ -45,8 +52,22 @@ import {
 
 // Props for the stage presentation screen; keys are ordered alphabetically.
 export interface PresentationScreenProps {
+  // Currently active speech-synced laser target cue; omit or pass null when no target is active.
+  activePointerCue?: SlidePointerCue | null;
   // When true, flashes a brief accidental terminal leak over the corporate slide on mistakes.
   isGlitching?: boolean;
+  // Disables the slide-only laser cursor and target interaction when a run is not actively playing.
+  isLaserDisabled?: boolean;
+  // Most recent completed or missed cue notice forwarded so the overlay can flash a short pop badge.
+  lastPointerResolution?: CueResolutionNotice | null;
+  // Reports live laser-over-target hover changes so the host can manage hold/release transitions.
+  onLaserHoverChange?: (isHovering: boolean) => void;
+  // Reports the active violation mode ("hold" or "release") or null so suspicion climbs and triggers matching crowd remarks.
+  onPointerViolationChange?: (violationMode: PointerCueMode | null) => void;
+  // Active phase for activePointerCue: hold during the highlighted speech area, then stop hovering afterward.
+  pointerCueMode?: PointerCueMode;
+  // Normalized 0-to-1 progress through the active cue's speech window while in "hold" mode.
+  pointerCueWindowProgress?: number;
   // Zero-based index selecting which slide to render from the active deck.
   slideIndex?: number;
   // Optional deck override allowing randomized or custom slide decks later with zero refactor.
@@ -131,7 +152,14 @@ function renderContentSlideBody(
 
 // Main corporate presentation screen component meant to mount inside Stage's ProjectionCurtain slot.
 export function PresentationScreen({
+  activePointerCue = null,
   isGlitching = false,
+  isLaserDisabled = false,
+  lastPointerResolution = null,
+  onLaserHoverChange = () => {},
+  onPointerViolationChange = () => {},
+  pointerCueMode = "hold",
+  pointerCueWindowProgress = 0,
   slideIndex = 0,
   slides = presentationSlides,
 }: PresentationScreenProps) {
@@ -219,6 +247,17 @@ export function PresentationScreen({
           )}
         </motion.div>
       </AnimatePresence>
+
+      {/* Slide-scoped red laser pointer cursor and hold-then-release dummy text target layer. */}
+      <SlideLaserOverlay
+        activeCue={activePointerCue}
+        cueMode={pointerCueMode}
+        cueWindowProgress={pointerCueWindowProgress}
+        isDisabled={isLaserDisabled}
+        lastResolution={lastPointerResolution}
+        onHoverChange={onLaserHoverChange}
+        onViolationChange={onPointerViolationChange}
+      />
 
       {/* Optional accidental hack-leak glitch overlay ready to trigger on failed hack steps or stalls. */}
       {isGlitching && (

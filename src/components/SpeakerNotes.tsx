@@ -2,11 +2,15 @@
 import { motion } from "motion/react";
 // React hooks manage typed input state, DOM character measurement refs, and keyboard listeners.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+// Shared cue types let SpeakerNotes visually mark speech areas that require hovering the slide laser.
+import type { PointerCueStatus, SlidePointerCue } from "../types";
 
 // Props contract for the 2-line Monkeytype-style teleprompter embedded in the top half of takt.
 export interface SpeakerNotesProps {
   // True when keyboard input is currently routed to speaker notes rather than the hacking panel.
   isFocused: boolean;
+  // True while the player's laser is locked onto the active slide target so the active speech area glows emerald in sync.
+  isLaserLocked?: boolean;
   // Fires once when the player finishes typing the final character of the speech.
   onComplete?: () => void;
   // Fires on every accurate keystroke with the updated typed length so the suspicion engine can adapt cadence and lower suspicion.
@@ -15,6 +19,10 @@ export interface SpeakerNotesProps {
   onMistake?: (nextTypedLength: number) => void;
   // Reports fractional speech progress (0 to 1) after each keystroke for slide sync and meters.
   onProgress?: (progress: number) => void;
+  // Speech character ranges where the player must hover the laser pointer on the slide before typing past endCharIndex.
+  pointerCues?: SlidePointerCue[];
+  // Map of resolved cue ids to their outcome ("completed" or "missed") so speech-area highlights update live.
+  pointerCueStatuses?: Record<string, PointerCueStatus>;
   // Full speaker notes string the player must type smoothly.
   speechText: string;
 }
@@ -63,10 +71,13 @@ function splitIntoWordSegments(speechText: string): WordSegment[] {
 // Renders a 2-line Monkeytype-style teleprompter that auto-scrolls line by line as the player types.
 export function SpeakerNotes({
   isFocused,
+  isLaserLocked = false,
   onComplete,
   onCorrectKey,
   onMistake,
   onProgress,
+  pointerCues = [],
+  pointerCueStatuses = {},
   speechText,
 }: SpeakerNotesProps) {
   // Stores every character the player has typed so far; length doubles as the active cursor index.
@@ -217,6 +228,34 @@ export function SpeakerNotes({
                   expectedCharacter === "." ||
                   expectedCharacter === "!" ||
                   expectedCharacter === "?";
+                // Find whether this character falls inside a speech-synced slide-laser hover area.
+                const matchingPointerCue = pointerCues.find(
+                  (pointerCue) =>
+                    characterIndex >= pointerCue.startCharIndex &&
+                    characterIndex < pointerCue.endCharIndex,
+                );
+                const pointerCueStatus = matchingPointerCue
+                  ? pointerCueStatuses[matchingPointerCue.id]
+                  : undefined;
+                // True while the player's caret is currently inside an unresolved hover area.
+                const isActivePointerArea =
+                  matchingPointerCue !== undefined &&
+                  pointerCueStatus === undefined &&
+                  activeCharacterIndex >= matchingPointerCue.startCharIndex &&
+                  activeCharacterIndex < matchingPointerCue.endCharIndex;
+
+                // Pick inset bottom-border / tint styling for speech hover areas without altering line height or caret offset measurement.
+                const pointerAreaClassName = matchingPointerCue
+                  ? pointerCueStatus === "completed"
+                    ? "shadow-[inset_0_-2px_0_rgba(52,211,153,0.65)]"
+                    : pointerCueStatus === "missed"
+                      ? "bg-rose-950/45 shadow-[inset_0_-2px_0_rgba(244,63,94,0.45)]"
+                      : isActivePointerArea
+                        ? isLaserLocked
+                          ? "bg-emerald-500/20 shadow-[inset_0_-2px_0_rgba(52,211,153,0.95)]"
+                          : "bg-rose-500/25 shadow-[inset_0_-2px_0_rgba(251,113,133,0.95)]"
+                        : "bg-rose-500/10 shadow-[inset_0_-2px_0_rgba(251,113,133,0.65)]"
+                  : "";
 
                 // Pick high-contrast Operation: Tango colors for untyped, correct, wrong, and safe-breather punctuation states.
                 const colorClassName = isWrong
@@ -229,11 +268,13 @@ export function SpeakerNotes({
                       : "text-cyan-400/85 underline decoration-cyan-500/60 decoration-dotted underline-offset-4"
                     : isCorrect
                       ? "text-emerald-200"
-                      : "text-zinc-500";
+                      : matchingPointerCue && pointerCueStatus === undefined
+                        ? "text-rose-200"
+                        : "text-zinc-500";
 
                 return (
                   <span
-                    className={`whitespace-pre transition-colors duration-75 ${colorClassName}`}
+                    className={`whitespace-pre transition-colors duration-75 ${pointerAreaClassName} ${colorClassName}`}
                     key={characterIndex}
                     ref={(element) => {
                       // Store each character span so useLayoutEffect can measure its pixel offset directly.
