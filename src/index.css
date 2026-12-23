@@ -1,0 +1,2 @@
+/* Load Tailwind CSS v4 utilities, base reset, and theme variables; skipping disables all Tailwind classes. */
+@import "tailwindcss";

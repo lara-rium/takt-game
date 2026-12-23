@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Root HTML document with language set for accessibility and browser heuristics. -->
+<html lang="en">
+  <head>
+    <!-- UTF-8 encoding so symbols and special characters render properly. -->
+    <meta charset="UTF-8" />
+    <!-- Match viewport to device width so the layout scales without mobile zoom quirks. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Browser tab title for the game. -->
+    <title>takt</title>
+  </head>
+  <body>
+    <!-- Mount target for React; removing this breaks createRoot in main.tsx. -->
+    <div id="root"></div>
+    <!-- ES module entry point processed by Vite; omitting type="module" breaks native imports. -->
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+.DS_Store
+_variants
+dist
+node_modules
