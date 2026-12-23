@@ -1,7 +1,10 @@
 // Import ReactNode so another agent's live presentation component can mount inside the stage screen.
 import type { ReactNode } from "react";
-// Import SuspicionTrigger so the stage forwards pause, mistake, and overload triggers straight to the crowd.
-import type { SuspicionTrigger } from "../hooks/useSuspicionEngine";
+// Import SuspicionSnapshot and SuspicionTrigger so the stage forwards live speech-bubble and crowd reaction signals.
+import type {
+  SuspicionSnapshot,
+  SuspicionTrigger,
+} from "../hooks/useSuspicionEngine";
 // Import shared game types so stage lighting and foreground crowd react to live game state.
 import type { AudienceMood, GamePhase } from "../types";
 // Import stage subcomponents in alphabetical order.
@@ -29,6 +32,8 @@ export interface StageProps {
   slideIndex?: number;
   // Suspicion meter from 0 to 100 passed down to the presenter cutout and stage tension glow.
   suspicion?: number;
+  // Optional live suspicion snapshot forwarded to AudienceCutouts to power overhead crowd speech bubbles.
+  suspicionSnapshot?: SuspicionSnapshot;
 }
 
 // Recessed ceiling track-light fixture centers across the corporate auditorium soffit.
@@ -59,6 +64,7 @@ export function Stage({
   presentation,
   slideIndex = 0,
   suspicion = 0,
+  suspicionSnapshot,
 }: StageProps) {
   // Scale subtle crimson vignette opacity with suspicion so rising panic reads across the room.
   const tensionOpacity = Math.min(0.28, (suspicion / 100) * 0.28);
@@ -281,7 +287,7 @@ export function Stage({
         }}
       />
 
-      {/* Seated foreground audience viewed from behind, reacting per person to slides, pauses, glitches, and mistakes. */}
+      {/* Seated foreground audience viewed from behind, reacting per person with live speech bubbles. */}
       <AudienceCutouts
         audienceMood={audienceMood}
         hasStarted={hasStarted}
@@ -290,6 +296,7 @@ export function Stage({
         mistakeCount={mistakeCount}
         phase={phase}
         slideIndex={slideIndex}
+        suspicionSnapshot={suspicionSnapshot}
         suspicionTier={suspicionTier}
       />
     </section>

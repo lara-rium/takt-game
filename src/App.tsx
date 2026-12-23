@@ -144,6 +144,7 @@ export function App() {
         }
         slideIndex={slideIndex}
         suspicion={snapshot.suspicion}
+        suspicionSnapshot={snapshot}
       />
 
       {/* Reactive red danger vignette pulsing around the entire game frame during chaotic suspicion spikes. */}

@@ -1,9 +1,19 @@
-// Motion drives per-person Paper Mario torso posture, independent head motion, and snappy mistake shockwaves.
-import { motion, type TargetAndTransition, type Transition } from "motion/react";
-// Memo prevents 60fps parent suspicion ticks from re-rendering the crowd unless discrete mood or event props change; hooks manage reaction timers.
+// Motion drives per-person Paper Mario torso posture, independent head motion, mistake shockwaves, and speech-bubble pops.
+import {
+  AnimatePresence,
+  motion,
+  type TargetAndTransition,
+  type Transition,
+} from "motion/react";
+// Memo prevents unnecessary crowd re-renders when discrete props stay stable; hooks manage reaction timers.
 import { memo, useEffect, useRef, useState } from "react";
-// SuspicionTrigger aligns mistake, pause, and overload reactions directly with useSuspicionEngine.
-import type { SuspicionTrigger } from "../../hooks/useSuspicionEngine";
+// useAudienceRemark drives non-repeating crowd speech bubbles directly above seated executives.
+import { useAudienceRemark } from "../../hooks/useAudienceRemark";
+// SuspicionSnapshot and SuspicionTrigger align speech bubbles, mistake flinches, pause reactions, and overload directly with useSuspicionEngine.
+import type {
+  SuspicionSnapshot,
+  SuspicionTrigger,
+} from "../../hooks/useSuspicionEngine";
 // Shared unions keep mood and game-phase states consistent with App and Stage.
 import type { AudienceMood, GamePhase } from "../../types";
 // Paper Mario comic emotes and animated silhouette gesture props give each personality expressive body language.
@@ -33,6 +43,8 @@ export interface AudienceCutoutsProps {
   phase?: GamePhase;
   // Active slide index firing subtle left-to-right auditorium reaction waves when slides advance.
   slideIndex?: number;
+  // Optional live suspicion snapshot enabling Paper Mario speech bubbles over audience heads; omitting hides bubbles cleanly.
+  suspicionSnapshot?: SuspicionSnapshot;
   // Quantized suspicion severity scaling how many executives flare up visibly on mistakes.
   suspicionTier?: SuspicionTier;
 }
@@ -1210,6 +1222,29 @@ function buildSeatAnimationPlan({
   }
 }
 
+// Unobstructed left-and-center audience members eligible to host speech bubbles so remarks never hide behind TaktWindow or clip off the left edge.
+const speakableMembers: AudienceMember[] = [
+  ...backRowMembers.slice(1, 5),
+  ...frontRowMembers.slice(1, 5),
+];
+
+// SVG viewBox dimensions shared between the audience silhouettes and speech-bubble anchor math; mismatching these offsets bubbles from heads.
+const AUDIENCE_VIEWBOX_WIDTH = 1200;
+const AUDIENCE_VIEWBOX_HEIGHT = 225;
+// CSS length expression matching preserveAspectRatio="xMidYMax slice" scale factor (max of width scale and 23vh height scale) for pixel-accurate bubble anchoring.
+const AUDIENCE_SVG_UNIT = `max(100vw / ${AUDIENCE_VIEWBOX_WIDTH}, 23vh / ${AUDIENCE_VIEWBOX_HEIGHT})`;
+
+// Computes the crown Y coordinate of an audience member inside the 1200x225 viewBox so the bubble tail points right above their hairstyle.
+function getHeadTopCoordinate(member: AudienceMember): number {
+  const localCrownOffset =
+    member.hairStyle === "bun"
+      ? 2
+      : member.hairStyle === "pompadour" || member.hairStyle === "spiky"
+        ? 10
+        : 14;
+  return member.verticalOffset + localCrownOffset * member.scale;
+}
+
 // Renders a single hairstyle silhouette seen from behind so each crowd member is instantly recognizable.
 function AudienceHair({
   hairStyle,
@@ -1452,7 +1487,7 @@ function AudienceMemberCutout({
   );
 }
 
-// Memoized foreground theater crowd viewed from behind; memo skips 60fps parent ticks unless discrete crowd or presentation props actually change.
+// Memoized foreground theater crowd viewed from behind; drives both animated reactions and overhead comic speech bubbles.
 export const AudienceCutouts = memo(function AudienceCutouts({
   audienceMood = "engaged",
   hasStarted = false,
@@ -1461,6 +1496,7 @@ export const AudienceCutouts = memo(function AudienceCutouts({
   mistakeCount = 0,
   phase = "playing",
   slideIndex = 0,
+  suspicionSnapshot,
   suspicionTier = 0,
 }: AudienceCutoutsProps) {
   // Brief active window after each typo so executives visually shake, grumble, and flash comic emotes before settling back down.
@@ -1518,15 +1554,32 @@ export const AudienceCutouts = memo(function AudienceCutouts({
   const isOverloaded = lastTrigger === "overload";
   const isPauseStalling = lastTrigger === "pause";
 
+  // Drives live non-repeating crowd remarks and picks an unobstructed audience member for each speech bubble.
+  const activeRemark = useAudienceRemark(
+    suspicionSnapshot,
+    speakableMembers.length,
+  );
+  // Active speaker seat coordinates used to anchor the comic speech bubble directly above their head.
+  const speakingMember = activeRemark
+    ? speakableMembers[activeRemark.speakerIndex]
+    : null;
+  // Paper-cutout speech bubble palette escalates subtly from cream paper to warm amber on stumbles and rose on 100% overload.
+  const bubbleFillColor = activeRemark?.isOverloaded
+    ? "#ffe4e6"
+    : activeRemark?.isErrorRemark
+      ? "#fef3c7"
+      : "#faf7ef";
+  const bubbleBorderColor = activeRemark?.isOverloaded ? "#9f1239" : "#141020";
+
   return (
-    // Full-width bottom overlay; pointer-events-none ensures animated crowd cutouts never intercept clicks on stage or UI.
+    // Full-width bottom overlay; pointer-events-none ensures animated crowd cutouts and speech bubbles never intercept clicks on stage or UI.
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[23%] select-none">
       {/* Overflow-visible allows raised hands, victory jumps, and floating comic badges to rise cleanly above the top edge of the strip. */}
       <svg
         aria-label="Audience watching the presentation from the front rows"
         className="h-full w-full overflow-visible"
         preserveAspectRatio="xMidYMax slice"
-        viewBox="0 0 1200 225"
+        viewBox={`0 0 ${AUDIENCE_VIEWBOX_WIDTH} ${AUDIENCE_VIEWBOX_HEIGHT}`}
       >
         {/* Back row painted first so the nearer front row overlaps them with natural theater depth. */}
         <g>
@@ -1568,6 +1621,56 @@ export const AudienceCutouts = memo(function AudienceCutouts({
           ))}
         </g>
       </svg>
+
+      {/* Paper Mario comic speech bubble anchored directly above the active speaker's head using exact SVG slice coordinates. */}
+      <AnimatePresence mode="wait">
+        {activeRemark && speakingMember && (
+          <div
+            className="pointer-events-none absolute -translate-x-1/2"
+            key={activeRemark.remarkId}
+            style={{
+              // Places the bubble tail directly above the speaking executive's crown across every viewport aspect ratio.
+              bottom: `calc(${AUDIENCE_VIEWBOX_HEIGHT - getHeadTopCoordinate(speakingMember) + 8} * ${AUDIENCE_SVG_UNIT})`,
+              // Aligns horizontal center with the exact SVG xMid slice transform of speakingMember.horizontalCenter.
+              left: `calc(50% + ${speakingMember.horizontalCenter - AUDIENCE_VIEWBOX_WIDTH / 2} * ${AUDIENCE_SVG_UNIT})`,
+            }}
+          >
+            {/* Spring pop-in from the bottom-center origin makes each remark visibly spring out of the speaker's head. */}
+            <motion.div
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              className="relative w-max max-w-[220px] origin-bottom rounded-xl border-2 px-3 py-1.5 text-center font-mono text-[11px] leading-snug font-semibold shadow-[4px_4px_0_rgba(14,10,24,0.9)]"
+              exit={{ opacity: 0, scale: 0.86, y: -4 }}
+              initial={{ opacity: 0, scale: 0.72, y: 8 }}
+              style={{
+                backgroundColor: bubbleFillColor,
+                borderColor: bubbleBorderColor,
+                color: activeRemark.isOverloaded ? "#881337" : "#1b1726",
+              }}
+              transition={{ damping: 20, stiffness: 420, type: "spring" }}
+            >
+              <span>{activeRemark.remark}</span>
+
+              {/* Seamless Paper Mario speech tail overlapping the bottom border so no double seam appears. */}
+              <svg
+                aria-hidden="true"
+                className="absolute -bottom-[10px] left-1/2 h-[11px] w-[16px] -translate-x-1/2 overflow-visible"
+                viewBox="0 0 16 11"
+              >
+                {/* Filled triangle bridges the interior of the bubble down to the tip without a top stroke seam. */}
+                <polygon fill={bubbleFillColor} points="1,0 15,0 8,10" />
+                {/* Two outer outline legs join the bubble's 2px bottom border cleanly down to the pointer tip. */}
+                <polyline
+                  fill="none"
+                  points="1,2 8,10 15,2"
+                  stroke={bubbleBorderColor}
+                  strokeLinejoin="round"
+                  strokeWidth="2.2"
+                />
+              </svg>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 });
