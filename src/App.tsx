@@ -128,15 +128,21 @@ export function App() {
   return (
     // Full-screen game viewport layering the 2.5D corporate stage underneath the takt clicker and audience suspicion HUDs.
     <main className="relative h-screen w-screen overflow-hidden bg-zinc-900">
-      {/* Live 2.5D boardroom stage reacting to crowd mood and suspicion while projecting the active corporate slide deck. */}
+      {/* Live 2.5D boardroom stage reacting to crowd mood, mistakes, slide beats, glitches, and suspicion while projecting the corporate slide deck. */}
       <Stage
         audienceMood={snapshot.audienceMood}
+        hasStarted={snapshot.hasStarted}
+        isSlideGlitching={isSlideGlitching}
+        lastTrigger={snapshot.lastTrigger}
+        mistakeCount={snapshot.mistakeCount}
+        phase={phase}
         presentation={
           <PresentationScreen
             isGlitching={isSlideGlitching}
             slideIndex={slideIndex}
           />
         }
+        slideIndex={slideIndex}
         suspicion={snapshot.suspicion}
       />
 

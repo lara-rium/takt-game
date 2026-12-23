@@ -1,9 +1,11 @@
 // Import ReactNode so another agent's live presentation component can mount inside the stage screen.
 import type { ReactNode } from "react";
-// Import AudienceMood so stage lighting and foreground crowd react to shared game state.
-import type { AudienceMood } from "../types";
+// Import SuspicionTrigger so the stage forwards pause, mistake, and overload triggers straight to the crowd.
+import type { SuspicionTrigger } from "../hooks/useSuspicionEngine";
+// Import shared game types so stage lighting and foreground crowd react to live game state.
+import type { AudienceMood, GamePhase } from "../types";
 // Import stage subcomponents in alphabetical order.
-import { AudienceCutouts } from "./stage/AudienceCutouts";
+import { AudienceCutouts, type SuspicionTier } from "./stage/AudienceCutouts";
 import { ProjectionCurtain } from "./stage/ProjectionCurtain";
 import { ProtagonistCutout } from "./stage/ProtagonistCutout";
 
@@ -11,8 +13,20 @@ import { ProtagonistCutout } from "./stage/ProtagonistCutout";
 export interface StageProps {
   // Current crowd mood driving foreground audience motion and subtle tension lighting.
   audienceMood?: AudienceMood;
+  // False before the first typed character so slide waves wait until the keynote actually starts.
+  hasStarted?: boolean;
+  // True when an accidental terminal leak flashes on the projection curtain, startling the room.
+  isSlideGlitching?: boolean;
+  // Latest engine trigger differentiating steady flow, awkward pauses, typos, and 100% overload.
+  lastTrigger?: SuspicionTrigger;
+  // Monotonic typo count triggering snappy grumpy/suspicious shockwaves across the seated crowd.
+  mistakeCount?: number;
+  // Current run phase enabling standing ovations on win and security lockdown on game over.
+  phase?: GamePhase;
   // Presentation content projected onto the motorized curtain behind the presenter.
   presentation?: ReactNode;
+  // Active slide index triggering subtle auditorium reaction waves whenever a new slide appears.
+  slideIndex?: number;
   // Suspicion meter from 0 to 100 passed down to the presenter cutout and stage tension glow.
   suspicion?: number;
 }
@@ -37,11 +51,20 @@ const wingSlatPositions = [14, 30, 46, 62];
 // Paper Mario–style 2.5D corporate bank keynote auditorium viewed from behind the audience looking forward.
 export function Stage({
   audienceMood = "engaged",
+  hasStarted = false,
+  isSlideGlitching = false,
+  lastTrigger = "steady",
+  mistakeCount = 0,
+  phase = "playing",
   presentation,
+  slideIndex = 0,
   suspicion = 0,
 }: StageProps) {
   // Scale subtle crimson vignette opacity with suspicion so rising panic reads across the room.
   const tensionOpacity = Math.min(0.28, (suspicion / 100) * 0.28);
+  // Quantize raw suspicion into 4 discrete bands so memoized AudienceCutouts skips 60fps re-renders between thresholds.
+  const suspicionTier: SuspicionTier =
+    suspicion >= 80 ? 3 : suspicion >= 55 ? 2 : suspicion >= 25 ? 1 : 0;
 
   return (
     // Relative auditorium container filling whatever parent panel or full viewport hosts the stage.
@@ -258,8 +281,17 @@ export function Stage({
         }}
       />
 
-      {/* Seated foreground audience viewed from behind, anchored along the bottom viewport lip. */}
-      <AudienceCutouts audienceMood={audienceMood} />
+      {/* Seated foreground audience viewed from behind, reacting per person to slides, pauses, glitches, and mistakes. */}
+      <AudienceCutouts
+        audienceMood={audienceMood}
+        hasStarted={hasStarted}
+        isSlideGlitching={isSlideGlitching}
+        lastTrigger={lastTrigger}
+        mistakeCount={mistakeCount}
+        phase={phase}
+        slideIndex={slideIndex}
+        suspicionTier={suspicionTier}
+      />
     </section>
   );
 }
