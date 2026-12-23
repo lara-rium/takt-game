@@ -2,27 +2,40 @@
 import { RotateCcw, ShieldAlert, Trophy } from "lucide-react";
 // Motion animates the chaotic danger edge vignette and pop-in game-over / victory cards.
 import { AnimatePresence, motion } from "motion/react";
-// React hooks manage focus routing, run phase, and replay counters.
+// React hooks manage focus routing, run phase, slide sync, and replay counters.
 import { useCallback, useEffect, useState } from "react";
 // Bottom-of-game audience suspicion gauge showing crowd mood, safe breathers, and 100% slack buffer.
 import { AudienceMeter } from "./components/AudienceMeter";
+// Corporate 50-slide keynote deck renderer projected onto the stage curtain.
+import { PresentationScreen } from "./components/PresentationScreen";
+// Paper Mario–style 2.5D corporate auditorium hosting the presenter, crowd cutouts, and projection curtain.
+import { Stage } from "./components/Stage";
 // Floating non-draggable takt display overlay hooked onto the game viewport.
 import { TaktWindow } from "./components/TaktWindow";
 // Sample keynote script with sentence punctuation for safe breather pauses.
 import { sampleSpeechText } from "./data/sampleSpeech";
+// Full 50-slide bank presentation deck rendered inside PresentationScreen.
+import { presentationSlides } from "./data/slides";
 // Typing-speed-agnostic suspicion engine handling mistakes, pause zones, chaos intensity, and overload slack.
 import { useSuspicionEngine } from "./hooks/useSuspicionEngine";
 // Shared unions keep focus and phase state aligned across components.
 import type { ActiveFocus, GamePhase } from "./types";
 
-// Root application component layering the game camera scene, takt device overlay, bottom audience meter, and end-of-run screens.
+// Number of sentence beats in the sample keynote used to advance slides naturally as the player types.
+const speechSlideBeats = Math.max(1, sampleSpeechText.split(".").length - 1);
+
+// Root application component layering the 2.5D stage, corporate slides, takt device overlay, bottom audience meter, and end-of-run screens.
 export function App() {
   // Default keyboard focus to speech so the player can start typing speaker notes right away.
   const [activeFocus, setActiveFocus] = useState<ActiveFocus>("speech");
+  // Automatic slide step derived from speech progress so slides advance in rhythm with the keynote.
+  const [autoSlideIndex, setAutoSlideIndex] = useState(0);
   // Controls whether the current run is live, busted by security, or completed cleanly.
   const [phase, setPhase] = useState<GamePhase>("playing");
   // Monotonic counter passed into TaktWindow so restarting resets SpeakerNotes cleanly.
   const [runCount, setRunCount] = useState(0);
+  // Manual slide offset adjusted with ArrowLeft/ArrowRight so the player can also flip through all 50 slides freely.
+  const [slideOffset, setSlideOffset] = useState(0);
 
   // Transitions the game into the busted state once the 100% suspicion slack buffer fully drains.
   const handleGameOver = useCallback(() => {
@@ -42,13 +55,43 @@ export function App() {
     speechText: sampleSpeechText,
   });
 
-  // Resets suspicion, teleprompter progress, focus, and phase for an instant replay.
+  // Maps fractional speech progress (0 to 1) onto sequential slide beats without clobbering manual arrow-key browsing.
+  const handleSpeechProgress = useCallback((progress: number) => {
+    const nextAutoSlideIndex = Math.min(
+      speechSlideBeats - 1,
+      Math.floor(progress * speechSlideBeats),
+    );
+    setAutoSlideIndex(nextAutoSlideIndex);
+  }, []);
+
+  // Resets suspicion, teleprompter progress, slide position, focus, and phase for an instant replay.
   const handleRestart = useCallback(() => {
     resetEngine();
     setActiveFocus("speech");
+    setAutoSlideIndex(0);
     setPhase("playing");
     setRunCount((previousRunCount) => previousRunCount + 1);
+    setSlideOffset(0);
   }, [resetEngine]);
+
+  // Allows pressing ArrowLeft/ArrowRight to click through slides during play without colliding with single-character typing.
+  useEffect(() => {
+    if (phase !== "playing") {
+      return;
+    }
+
+    function handleSlideHotkey(keyboardEvent: KeyboardEvent) {
+      if (keyboardEvent.key === "ArrowRight") {
+        setSlideOffset((currentOffset) => currentOffset + 1);
+      }
+      if (keyboardEvent.key === "ArrowLeft") {
+        setSlideOffset((currentOffset) => currentOffset - 1);
+      }
+    }
+
+    window.addEventListener("keydown", handleSlideHotkey);
+    return () => window.removeEventListener("keydown", handleSlideHotkey);
+  }, [phase]);
 
   // Allows pressing Enter on the game-over or victory overlay to jump right back into a new run.
   useEffect(() => {
@@ -66,6 +109,17 @@ export function App() {
     return () => window.removeEventListener("keydown", handleRestartHotkey);
   }, [handleRestart, phase]);
 
+  // Wraps combined automatic and manual slide offsets cleanly into the 50-slide deck bounds even for negative offsets.
+  const slideIndex =
+    (((autoSlideIndex + slideOffset) % presentationSlides.length) +
+      presentationSlides.length) %
+    presentationSlides.length;
+
+  // Flashes the accidental speaker-feed terminal leak on the stage screen during overload or high-suspicion mistakes.
+  const isSlideGlitching =
+    snapshot.lastTrigger === "overload" ||
+    (snapshot.lastTrigger === "mistake" && snapshot.suspicion >= 65);
+
   // Keep regular mistakes understated; only fade in a soft red edge tint once suspicion climbs past 70% into high danger.
   const vignetteOpacity =
     snapshot.suspicion >= 70
@@ -77,12 +131,19 @@ export function App() {
       : 0;
 
   return (
-    // Full-screen placeholder stage representing the main game camera scene underneath the takt and audience HUDs.
+    // Full-screen game viewport layering the 2.5D corporate stage underneath the takt clicker and audience suspicion HUDs.
     <main className="relative h-screen w-screen overflow-hidden bg-zinc-900">
-      {/* Subtle scene label marking the background layer where the presentation & boardroom views live (proper casing in source text). */}
-      <div className="flex h-full w-full items-center justify-center font-mono text-xs tracking-[0.25em] text-zinc-600 uppercase">
-        Game Camera View
-      </div>
+      {/* Live 2.5D boardroom stage reacting to crowd mood and suspicion while projecting the active corporate slide deck. */}
+      <Stage
+        audienceMood={snapshot.audienceMood}
+        presentation={
+          <PresentationScreen
+            isGlitching={isSlideGlitching}
+            slideIndex={slideIndex}
+          />
+        }
+        suspicion={snapshot.suspicion}
+      />
 
       {/* Reactive red danger vignette pulsing around the entire game frame during chaotic suspicion spikes. */}
       <motion.div
@@ -91,7 +152,7 @@ export function App() {
         transition={{ duration: 0.14 }}
       />
 
-      {/* Fixed non-draggable takt screen layered over the game scene above the bottom audience meter. */}
+      {/* Fixed non-draggable takt screen layered over the game scene alongside the bottom audience meter. */}
       <TaktWindow
         activeFocus={activeFocus}
         isInputDisabled={phase !== "playing"}
@@ -100,6 +161,7 @@ export function App() {
         onSpeechComplete={() => setPhase("won")}
         onSpeechCorrectKey={handleCorrectKey}
         onSpeechMistake={handleMistake}
+        onSpeechProgress={handleSpeechProgress}
         pauseZone={snapshot.pauseZone}
         speechResetKey={runCount}
         speechText={sampleSpeechText}
@@ -108,12 +170,12 @@ export function App() {
       {/* Full-width audience suspicion meter docked to the bottom edge of the whole game. */}
       <AudienceMeter snapshot={snapshot} />
 
-      {/* Game-over and victory modal overlay with bold Paper Mario borders and instant retry action. */}
+      {/* Game-over and victory modal overlay layered above TaktWindow with bold Paper Mario borders and instant retry action. */}
       <AnimatePresence>
         {phase !== "playing" && (
           <motion.div
             animate={{ opacity: 1 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-6 backdrop-blur-xs"
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-zinc-950/80 p-6 backdrop-blur-xs"
             exit={{ opacity: 0 }}
             initial={{ opacity: 0 }}
           >
