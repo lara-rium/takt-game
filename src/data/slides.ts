@@ -160,6 +160,8 @@ interface SlideBase {
   bottomLine: string;
   // Small uppercase eyebrow category above the main slide headline.
   kicker: string;
+  // Lowercase Monkeytype-style teleprompter script synced to this slide; finishing it advances to the next slide.
+  speakerNotes: string;
   // Color palette styling headers, badges, and charts on this slide.
   theme: SlideTheme;
   // Primary headline displayed prominently at the top of the slide.
@@ -306,6 +308,8 @@ export const presentationSlides: PresentationSlide[] = [
     kicker: "Q4 Enterprise Keynote // Boardroom A",
     layout: "title",
     presenterLine: "Presented by: Office of Strategic Optimization",
+    speakerNotes:
+      "good morning, boardroom. welcome to our fifty slide deep dive on synergizing sustainable excellence at scale. settle in because we have zero bathroom breaks and plenty of completely normal business to cover.",
     subtitle:
       "A Holistic Deep-Dive Into Leveraging Core Value-Add Paradigms Going Forward",
     tag: "Confidential — Do Not Distribute (Or Read)",
@@ -317,6 +321,8 @@ export const presentationSlides: PresentationSlide[] = [
       "Target finish time is 4:00 PM; realistic finish time is whenever the projector bulb dies.",
     kicker: "Executive Overview",
     layout: "roadmap",
+    speakerNotes:
+      "first, let us align on our alignment agenda before this projector bulb gives out. we will revisit that midnight preread, inspect nineteen charts pointing up, and book a follow up sync about this sync.",
     steps: [
       {
         deliverables: [
@@ -407,6 +413,8 @@ export const presentationSlides: PresentationSlide[] = [
         value: "318",
       },
     ],
+    speakerNotes:
+      "our third quarter scorecard looks incredible after we quietly lowered expectations in september. legal gave our audit vibe an a plus, and downgrading breakroom coffee saved fourteen thousand dollars.",
     theme: "teal",
     title: "Q3 Enterprise Impact Scorecard",
   },
@@ -442,6 +450,8 @@ export const presentationSlides: PresentationSlide[] = [
         percentage: 7,
       },
     ],
+    speakerNotes:
+      "this bandwidth breakdown proves our teams spend ninety three percent of their week talking about work instead of risking actual output. cutting eleven minutes of deep focus unlocked two brand new status calls.",
     theme: "teal",
     title: "Where High-Value Bandwidth Goes",
   },
@@ -472,6 +482,8 @@ export const presentationSlides: PresentationSlide[] = [
     chartLabel: "Synergy Units (Adjusted for Vibes)",
     kicker: "Macro Outlook",
     layout: "barChart",
+    speakerNotes:
+      "as you can clearly see, the bars on the right are much taller than the bars on the left. we removed the axis labels for clarity, and this completely validates our fourth quarter bonus pool.",
     targetLabel: "Stretch Target",
     targetPercent: 72,
     theme: "teal",
@@ -496,6 +508,8 @@ export const presentationSlides: PresentationSlide[] = [
       topLeft: "Boring Incumbents",
       topRight: "Visionary Synergy Leaders",
     },
+    speakerNotes:
+      "our proprietary magic quadrant puts apex trust squarely in the visionary corner. nobody comes close once we invent both axes specifically to flatter our own brochure.",
     theme: "teal",
     title: "Proprietary Magic Quadrant Positioning",
     xAxisLabel: "Ability to Say 'Synergy' Without Laughing →",
@@ -526,6 +540,8 @@ export const presentationSlides: PresentationSlide[] = [
         "Problems escalated through 5 steering committees",
       ],
     },
+    speakerNotes:
+      "we are boldly transforming old static chaos into cloud hosted chaos across fourteen chat threads. instead of fixing problems in three minutes, we now escalate them through five steering committees.",
     theme: "teal",
     title: "From Silos to Synchronized Silos",
   },
@@ -543,6 +559,8 @@ export const presentationSlides: PresentationSlide[] = [
     quote:
       "We don't just move the needle. We convene a cross-functional task force to evaluate whether the needle should be relocated.",
     roleBadge: "C-Suite Keynote",
+    speakerNotes:
+      "our chief transformation officer nailed our philosophy after a nineteen thousand dollar breakfast in aspen. we never just move the needle until a task force decides if the needle should even move.",
     theme: "teal",
     title: "Our Guiding Strategic Principle",
   },
@@ -579,6 +597,8 @@ export const presentationSlides: PresentationSlide[] = [
         statusLabel: "On Track",
       },
     ],
+    speakerNotes:
+      "every project in our portfolio stays proudly on track until the afternoon we quietly cancel it. our logo is now two percent darker navy, while elevator three remains blocked until further notice.",
     theme: "teal",
     title: "Q4 Strategic Portfolio Tracker",
   },
@@ -602,6 +622,8 @@ export const presentationSlides: PresentationSlide[] = [
     ],
     kicker: "Strategic Sweet Spot",
     layout: "venn",
+    speakerNotes:
+      "true advantage lives right where friday evening agility meets eleven signatures for printer toner. slap a purple sparkle icon on a legacy form and suddenly nobody knows who owns the deadline.",
     theme: "teal",
     title: "Where Three Buzzwords Collide",
   },
@@ -620,6 +642,8 @@ export const presentationSlides: PresentationSlide[] = [
     heroValue: "97.0%",
     kicker: "Client Obsession",
     layout: "bigStat",
+    speakerNotes:
+      "ninety seven percent of callers never reach a human agent, marking a historic win for efficiency. most simply hang up during our soothing jazz flute loop, which keeps support costs near zero.",
     theme: "teal",
     title: "Frictionless Support Containment",
   },
@@ -655,6 +679,8 @@ export const presentationSlides: PresentationSlide[] = [
         tag: "Phase D",
       },
     ],
+    speakerNotes:
+      "our value loop turns neon sticky notes into an unread sixty page document in record time. after one town hall with the chat disabled, we quietly abandon the project six months later.",
     theme: "teal",
     title: "The Core Value-Creation Matrix",
   },
@@ -694,6 +720,8 @@ export const presentationSlides: PresentationSlide[] = [
       role: "Executive Sponsor",
       title: "Chief Alignment Officer",
     },
+    speakerNotes:
+      "flattening our org chart guarantees every single intern enjoys six conflicting supervisors. our directors write summaries of summaries while one brave intern quietly keeps the entire production bank alive.",
     theme: "teal",
     title: "Flattening Our Lean Org Structure",
   },
@@ -702,6 +730,8 @@ export const presentationSlides: PresentationSlide[] = [
       "We successfully turned 12,000 bright ideas into one broken intranet banner in just 14 months.",
     kicker: "Innovation Conversion",
     layout: "funnel",
+    speakerNotes:
+      "look at this innovation funnel converting twelve thousand bright ideas into one renamed login button. it only took fourteen months and three legal reviews to ship that masterpiece.",
     stages: [
       {
         annotation: "Submitted via mandatory suggestion form",
@@ -758,6 +788,8 @@ export const presentationSlides: PresentationSlide[] = [
     chartLabel: 'Mentions of "AI" Per Earnings Call',
     kicker: "Innovation Vertical",
     layout: "barChart",
+    speakerNotes:
+      "our stock jumped eight percent the moment our finance chief said artificial intelligence four times during a mic check. ninety four percent of our stack is still spreadsheet formulas with sparkle icons.",
     targetLabel: "Peer Buzzword Avg",
     targetPercent: 64,
     theme: "teal",
@@ -795,6 +827,8 @@ export const presentationSlides: PresentationSlide[] = [
         tag: "Layer 4",
       },
     ],
+    speakerNotes:
+      "our security posture is airtight, from our seasonal password rotation to our untouched audit binder. please ignore the footnote saying this speaker network bridges directly into vault b, because that is totally routine.",
     theme: "teal",
     title: "Defense-in-Depth Security Posture",
   },
@@ -825,6 +859,8 @@ export const presentationSlides: PresentationSlide[] = [
     chartLabel: "OpEx Savings vs. Executive Reinvestment",
     kicker: "Margin Expansion",
     layout: "barChart",
+    speakerNotes:
+      "disciplined cost sizing starts with swapping breakroom espresso for lukewarm brown water. those fourteen thousand dollars in savings proudly helped fund a four million dollar bronze orb for the lobby.",
     targetLabel: "Board Efficiency Line",
     targetPercent: 55,
     theme: "teal",
@@ -879,6 +915,8 @@ export const presentationSlides: PresentationSlide[] = [
         value: "N/A",
       },
     ],
+    speakerNotes:
+      "we are committed to hitting net zero right after everyone in this room retires. three saplings planted behind the parking garage officially offset all fourteen private jet trips to our leadership retreats.",
     theme: "teal",
     title: "Our Green Footprint Commitment",
   },
@@ -892,6 +930,8 @@ export const presentationSlides: PresentationSlide[] = [
     kicker: "Section Break // Please Do Not Leave",
     layout: "title",
     presenterLine: "Apex Trust Global // Strategic Momentum Block",
+    speakerNotes:
+      "welcome to part two, operationalizing excellence. we are two minutes behind schedule, so bathroom breaks are denied and refills of lukewarm water remain strictly prohibited.",
     subtitle:
       "Deepening Our Commitment to Frameworks That Sound Extremely Expensive",
     tag: "Bathroom Break Denied (2 Minutes Behind Schedule)",
@@ -923,6 +963,8 @@ export const presentationSlides: PresentationSlide[] = [
         "45-minute commute to sit on the exact same Slack",
       ],
     },
+    speakerNotes:
+      "spontaneous watercooler magic peaks when forty employees commute nearly an hour to sit on identical video calls side by side. nothing builds morale like bright fluorescent lights and a strict two slice pizza cap.",
     theme: "navy",
     title: "Unlocking Spontaneous Watercooler Magic",
   },
@@ -953,6 +995,8 @@ export const presentationSlides: PresentationSlide[] = [
     chartLabel: "Emails Sent After 6:00 PM (Weekly Volume)",
     kicker: "Internal Communications",
     layout: "barChart",
+    speakerNotes:
+      "our evening email metrics are surging, led by sunday night messages titled quick question. remembering to copy three confused vice presidents reliably generates thirty nine panicked reply alls.",
     targetLabel: "Burnout Floor",
     targetPercent: 60,
     theme: "navy",
@@ -983,6 +1027,8 @@ export const presentationSlides: PresentationSlide[] = [
         '"Let us revisit promotion scope next cycle"',
       ],
     },
+    speakerNotes:
+      "bell curve calibration keeps every review fair and inspiring. even after saving the bank two million dollars and training your own boss, you still earn a crisp one point eight percent merit bump.",
     theme: "navy",
     title: "Translating Feedback Into Growth",
   },
@@ -1000,6 +1046,8 @@ export const presentationSlides: PresentationSlide[] = [
     quote:
       "Here at Apex Trust, we are a family—specifically the kind that conducts quarterly performance calibrations and reserves the right to right-size at will.",
     roleBadge: "Town Hall Quote",
+    speakerNotes:
+      "here at apex trust, we truly are a family. specifically the kind that hands out a free two week meditation trial right before conducting a strategic nine percent right sizing.",
     theme: "navy",
     title: "We Are a High-Performing Family",
   },
@@ -1052,6 +1100,8 @@ export const presentationSlides: PresentationSlide[] = [
         value: "Elite",
       },
     ],
+    speakerNotes:
+      "our digital collaboration tools stay buzzing around the clock across three hundred twelve channels. most of those channels are named project phoenix final, and our mouse jiggler uptime remains elite.",
     theme: "navy",
     title: "Real-Time Digital Responsiveness",
   },
@@ -1060,6 +1110,8 @@ export const presentationSlides: PresentationSlide[] = [
       "By Day 90, every new hire has mastered nodding convincingly at acronyms nobody remembers.",
     kicker: "Employee Lifecycle",
     layout: "roadmap",
+    speakerNotes:
+      "our ninety day ramp journey turns eager newcomers into seasoned pros. after surviving nineteen unskippable phishing videos and an old welcome tape, they learn their manager quit last tuesday.",
     steps: [
       {
         deliverables: [
@@ -1133,6 +1185,8 @@ export const presentationSlides: PresentationSlide[] = [
         tag: "Step 4",
       },
     ],
+    speakerNotes:
+      "our meeting lifecycle guarantees maximum alignment before, during, and after every call. we hold a pre sync to review the slides, read them aloud, and then take everything offline into a forty five reply thread.",
     theme: "navy",
     title: "The Meeting Efficiency Lifecycle",
   },
@@ -1169,6 +1223,8 @@ export const presentationSlides: PresentationSlide[] = [
         statusLabel: "Booked",
       },
     ],
+    speakerNotes:
+      "smart leaders know when to bring in external wisdom. we ignored our own analysts for free, then happily paid outside consultants four million dollars to put the exact same memo into a blue grid.",
     theme: "navy",
     title: "Partnering With Tier-1 Thought Leaders",
   },
@@ -1187,6 +1243,8 @@ export const presentationSlides: PresentationSlide[] = [
     heroValue: "118%",
     kicker: "Facilities Optimization",
     layout: "bigStat",
+    speakerNotes:
+      "headquarters utilization hits one hundred eighteen percent every tuesday during hot desk musical chairs. we also keep the floor at sixty four degrees so executives in heavy wool suits stay comfortable.",
     theme: "navy",
     title: "HQ Workspace Utilization Audit",
   },
@@ -1222,6 +1280,8 @@ export const presentationSlides: PresentationSlide[] = [
         tag: "Step D",
       },
     ],
+    speakerNotes:
+      "whenever an outage hits, our crisis playbook keeps shareholders calm. we reframe any disaster as unscheduled maintenance, blame global headwinds, and post an inspiring leadership carousel by tuesday morning.",
     theme: "navy",
     title: "Proactive Stakeholder Messaging",
   },
@@ -1235,6 +1295,8 @@ export const presentationSlides: PresentationSlide[] = [
     kicker: "Halfway Checkpoint // Stretch Your Wrists",
     layout: "title",
     presenterLine: "Apex Trust Global // Macro Resilience Track",
+    speakerNotes:
+      "congratulations on reaching our halfway checkpoint, navigating macro headwinds. please stretch your wrists and mute those laptops, because we can definitely hear every single chat ping from up here.",
     subtitle:
       "Turning Ambiguous Market Uncertainties Into Exciting Buzzword Opportunities",
     tag: "Please Mute Laptops (We Can Hear Slack Pings)",
@@ -1246,6 +1308,8 @@ export const presentationSlides: PresentationSlide[] = [
       "We spent four years migrating to the cloud so we could triumphantly migrate back on-prem as 'Hybrid'.",
     kicker: "Execution Horizon",
     layout: "roadmap",
+    speakerNotes:
+      "our five year cloud journey delivered rich operational learnings. after picking the vendor with the nicest golf trip and briefly breaking payroll in ohio, we moved the database back to the basement and called it hybrid.",
     steps: [
       {
         deliverables: [
@@ -1319,6 +1383,8 @@ export const presentationSlides: PresentationSlide[] = [
         percentage: 3,
       },
     ],
+    speakerNotes:
+      "compliance training velocity hit a record four minute average this year. nearly everyone finishes muted at four fifty five on the final day, proving option c remains our strongest governance tool.",
     theme: "charcoal",
     title: "Annual Mandatory E-Learning Velocity",
   },
@@ -1347,6 +1413,8 @@ export const presentationSlides: PresentationSlide[] = [
         '"We are leaning into hydration simplicity."',
       ],
     },
+    speakerNotes:
+      "we pride ourselves on transparent two way dialogue at every town hall. when staff ask about bonuses or missing oat milk, we smile warmly and route the question straight into the offline triangle.",
     theme: "charcoal",
     title: "Transparent Two-Way Dialogue",
   },
@@ -1399,6 +1467,8 @@ export const presentationSlides: PresentationSlide[] = [
         value: "Paper",
       },
     ],
+    speakerNotes:
+      "procurement keeps tight control over every dollar. it takes nine signatures to approve a twenty nine dollar cable, while forty seven overlapping tools quietly auto renew for another three years.",
     theme: "charcoal",
     title: "Vendor Consolidation Scorecard",
   },
@@ -1429,6 +1499,8 @@ export const presentationSlides: PresentationSlide[] = [
     chartLabel: "Annual SaaS Spend on Dormant Enterprise Seats",
     kicker: "CapEx Allocation",
     layout: "barChart",
+    speakerNotes:
+      "our software portfolio keeps growing faster than anyone can count. nobody remembers who holds the master admin login, and our largest dormant contract helpfully auto renewed yesterday at noon.",
     targetLabel: "Actual Usage",
     targetPercent: 22,
     theme: "charcoal",
@@ -1448,6 +1520,8 @@ export const presentationSlides: PresentationSlide[] = [
     quote:
       "My door is always open—provided you submit an intake form, align with my chief of staff, and book a 15-minute slot six weeks in advance.",
     roleBadge: "Executive Memo",
+    speakerNotes:
+      "leadership stays radically accessible across every floor. my door is always wide open, as long as you file an intake form and reserve a fifteen minute slot six weeks in advance.",
     theme: "charcoal",
     title: "Radical Transparency at Every Level",
   },
@@ -1470,6 +1544,8 @@ export const presentationSlides: PresentationSlide[] = [
       topLeft: "Suspiciously Useful",
       topRight: "Peak Ceremony Theater",
     },
+    speakerNotes:
+      "our agile transformation brought sixteen glorious hours of weekly scrum rituals to a rigid waterfall deadline. actual coding stays neatly tucked away while our meta sync dominates peak ceremony theater.",
     theme: "charcoal",
     title: "Agile Ceremony Value Distribution",
     xAxisLabel: "Hours Consumed Per Sprint →",
@@ -1480,6 +1556,8 @@ export const presentationSlides: PresentationSlide[] = [
       "Four layers of review ensure every simple software patch takes nine weeks to ship on Friday at 4:59 PM.",
     kicker: "Release Pipeline",
     layout: "funnel",
+    speakerNotes:
+      "four thorough review layers protect every release. a fifteen minute bug fix waits eleven days for committee review, pivots after a podcast, ships friday at five, and rolls back five minutes later.",
     stages: [
       {
         annotation: "Urgent hotfix written in 15 minutes",
@@ -1534,6 +1612,8 @@ export const presentationSlides: PresentationSlide[] = [
         "Endless Slack pings during your dentist visit",
       ],
     },
+    speakerNotes:
+      "our recruiting copy translates smoothly into day to day reality. wearing many hats means doing three jobs at once, and competitive total rewards include a complimentary branded water bottle.",
     theme: "charcoal",
     title: "Decoding Modern Career Opportunities",
   },
@@ -1567,6 +1647,8 @@ export const presentationSlides: PresentationSlide[] = [
       role: "Change Sponsor",
       title: "SVP of Re-Org Continuity",
     },
+    speakerNotes:
+      "our change enablement spine prevents confusion during constant restructuring. change narrators email about upcoming shifts while agility sherpas run upbeat icebreakers to explain why the last reorganization failed.",
     theme: "charcoal",
     title: "Dedicated Change Enablement Spine",
   },
@@ -1580,6 +1662,8 @@ export const presentationSlides: PresentationSlide[] = [
     kicker: "Supplemental Alignment // 10 Slides Left",
     layout: "title",
     presenterLine: "Apex Trust Global // Executive Endurance Round",
+    speakerNotes:
+      "welcome to the mandatory appendix for our final ten slides. please stay seated because facilities already cleared the hallway catering, and the fonts are about to get even smaller.",
     subtitle:
       "Even Smaller Fonts, Bigger Buzzwords, and Increasingly Dubious Footnotes",
     tag: "Catering Has Been Cleared From Hallway",
@@ -1601,6 +1685,8 @@ export const presentationSlides: PresentationSlide[] = [
     heroValue: "$480K",
     kicker: "Leadership Alignment",
     layout: "bigStat",
+    speakerNotes:
+      "our leadership retreat in napa delivered extraordinary value under research and development. for just four hundred eighty thousand dollars, we rented a mindfulness yurt, bought matching vests, and coined a three word motto.",
     theme: "forest",
     title: "Q3 Offsite Strategic Deliverables",
   },
@@ -1636,6 +1722,8 @@ export const presentationSlides: PresentationSlide[] = [
         tag: "Step 4",
       },
     ],
+    speakerNotes:
+      "nothing proves we are data driven like choosing the answer during a morning bike ride. analysts then hunt for one agreeing metric, crop the chart nicely, and declare the data spoke for itself.",
     theme: "forest",
     title: "The Evidence-Based Decision Cycle",
   },
@@ -1671,6 +1759,8 @@ export const presentationSlides: PresentationSlide[] = [
         percentage: 6,
       },
     ],
+    speakerNotes:
+      "internal memos hit a historic ninety four percent jargon density this quarter. we even retired our glossary after nobody in leadership could agree on what our favorite three letter acronyms stand for.",
     theme: "forest",
     title: "Internal Memo Composition Audit",
   },
@@ -1707,6 +1797,8 @@ export const presentationSlides: PresentationSlide[] = [
         statusLabel: "Cleared",
       },
     ],
+    speakerNotes:
+      "our endpoint rules keep everyone safely on their toes. copying text into notepad requires executive sign off, while vault credentials on the speaker network stay conveniently active on the honor system.",
     theme: "burgundy",
     title: "Modernizing Endpoint Friction Rules",
   },
@@ -1724,6 +1816,8 @@ export const presentationSlides: PresentationSlide[] = [
     quote:
       "We strongly encourage everyone to unplug completely over the weekend, right after finishing the urgent board deck due Monday at 7:00 AM.",
     roleBadge: "Internal Memo #409",
+    speakerNotes:
+      "we care deeply about sustainable energy and healthy boundaries. please unplug completely all weekend, right after you finish the urgent board deck due monday at seven sharp.",
     theme: "burgundy",
     title: "Protecting Sustainable Energy",
   },
@@ -1752,6 +1846,8 @@ export const presentationSlides: PresentationSlide[] = [
         "3D holographic lobby mission statement",
       ],
     },
+    speakerNotes:
+      "smart capital stewardship prioritizes high visibility wins over boring maintenance. we deferred replacing broken office chairs so we could fast track a corporate anthem in full surround sound.",
     theme: "burgundy",
     title: "Strategic Capital Prioritization",
   },
@@ -1804,6 +1900,8 @@ export const presentationSlides: PresentationSlide[] = [
         value: "100%",
       },
     ],
+    speakerNotes:
+      "live room sensors show eighty four percent blank stares, confirming deep intellectual reflection across the table. thank you for hiding your yawns so politely while typing four hundred urgent emails under your laps.",
     theme: "burgundy",
     title: "Live Audience Engagement Audit",
   },
@@ -1827,6 +1925,8 @@ export const presentationSlides: PresentationSlide[] = [
     ],
     kicker: "Change Activation",
     layout: "venn",
+    speakerNotes:
+      "rest assured this ninety four megabyte deck will live on forever. after burying it inside an unsearchable folder tonight, we will simply swap fourth quarter to first quarter and present it again in march.",
     theme: "burgundy",
     title: "How This Deck Lives On Forever",
   },
@@ -1841,6 +1941,8 @@ export const presentationSlides: PresentationSlide[] = [
     kicker: "Thank You For Your Bandwidth // End of Deck",
     layout: "title",
     presenterLine: "Apex Trust Global // End of Deck — Slide 50 of 50",
+    speakerNotes:
+      "that wraps all fifty slides of pure enterprise alignment. please hold any difficult questions until after the merger, scan the screen to rate this keynote five out of five, and let me slip quietly out the side door.",
     subtitle: "(Please Hold All Difficult Questions Until After the Merger)",
     tag: "Please Scan QR Code to Rate This Keynote 5/5",
     theme: "teal",

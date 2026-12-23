@@ -14,9 +14,7 @@ import { PresentationScreen } from "./components/PresentationScreen";
 import { Stage } from "./components/Stage";
 // Floating non-draggable takt display overlay hooked onto the game viewport.
 import { TaktWindow } from "./components/TaktWindow";
-// Sample keynote script with sentence punctuation for safe breather pauses.
-import { sampleSpeechText } from "./data/sampleSpeech";
-// Full 50-slide bank presentation deck rendered inside PresentationScreen.
+// Full 50-slide bank presentation deck with synced per-slide speaker notes rendered inside PresentationScreen and TaktWindow.
 import { presentationSlides } from "./data/slides";
 // Heist money tracker state and USD formatter awarded on every completed hacking minigame.
 import { formatLootAmount, useHeistLoot } from "./hooks/useHeistLoot";
@@ -39,9 +37,6 @@ type LoseReason = "suspicion" | "unfinished-hack";
 const IS_SUSPICION_PAUSED = true;
 // Caps each round at five randomly drawn minigames even as more modules get added to minigameRegistry.
 const MINIGAMES_PER_ROUND = 5;
-
-// Number of sentence beats in the sample keynote used to advance slides naturally as the player types.
-const speechSlideBeats = Math.max(1, sampleSpeechText.split(".").length - 1);
 
 // Fisher-Yates shuffles a copy of the registered pool and slices five unique minigames for one round.
 // parameter pool: full readonly registry of available minigames; copied first so the shared registry is never mutated.
@@ -72,10 +67,10 @@ function pickRoundMinigames(
 export function App() {
   // Default keyboard focus to speech so the player can start typing speaker notes right away.
   const [activeFocus, setActiveFocus] = useState<ActiveFocus>("speech");
-  // Automatic slide step derived from speech progress so slides advance in rhythm with the keynote.
-  const [autoSlideIndex, setAutoSlideIndex] = useState(0);
-  // Zero-based index into minigameRegistry tracking how many of the five bank hack stages are complete.
+  // Zero-based index into roundMinigames tracking how many of the five bank hack stages are complete.
   const [hackStageIndex, setHackStageIndex] = useState(0);
+  // Unlocks the takt Next Slide clicker button once the current slide's speaker notes are fully typed.
+  const [isSlideSpeechComplete, setIsSlideSpeechComplete] = useState(false);
   // Explains whether a lost run ended from 100% suspicion or wrapping the speech before breaching all five stages.
   const [loseReason, setLoseReason] = useState<LoseReason>("suspicion");
   // Controls whether the current run is live, busted by security, or completed cleanly.
@@ -88,8 +83,11 @@ export function App() {
   const [runCount, setRunCount] = useState(0);
   // Controls when the end-of-run modal fades in so loss runs hold briefly for the security guard capture animation.
   const [showEndOverlay, setShowEndOverlay] = useState(false);
-  // Manual slide offset adjusted with ArrowLeft/ArrowRight so the player can also flip through all 50 slides freely.
-  const [slideOffset, setSlideOffset] = useState(0);
+  // Single source of truth indexing both the projected slide and its matching teleprompter speech.
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  // Pull the active slide directly so visuals and speaker notes can never drift out of sync.
+  const currentSlide = presentationSlides[slideIndex];
 
   // Transitions the game into the busted state once the 100% suspicion slack buffer fully drains.
   const handleGameOver = useCallback(() => {
@@ -106,18 +104,19 @@ export function App() {
     totalLoot,
   } = useHeistLoot();
 
-  // Live WPM-agnostic suspicion loop driven by speech keystrokes, hack blunders, and pause zones.
+  // Live WPM-agnostic suspicion loop driven by speech keystrokes, hack blunders, and pause zones for the active slide.
   const {
     handleCorrectKey,
     handleHackFail,
     handleMistake,
     resetEngine,
+    resetSlideCursor,
     snapshot,
   } = useSuspicionEngine({
     isPaused: IS_SUSPICION_PAUSED,
     onGameOver: handleGameOver,
     phase,
-    speechText: sampleSpeechText,
+    speechText: currentSlide.speakerNotes,
   });
 
   // Awards escalating heist loot, advances to the next hack stage, and returns keyboard focus to speech automatically when the next stage needs no keys.
@@ -138,40 +137,48 @@ export function App() {
     [awardMinigameCompletion, phase, roundMinigames],
   );
 
-  // Ends the run in victory only if every minigame in the current round was breached before wrapping the final word of the speech.
-  // Depends on roundMinigames.length so victory checks track the active round size rather than the full registry size.
+  // Unlocks the takt clicker button when the active slide's notes finish, or resolves win/loss after the final slide based on hack completion.
   const handleSpeechComplete = useCallback(() => {
+    if (slideIndex < presentationSlides.length - 1) {
+      setIsSlideSpeechComplete(true);
+      return;
+    }
+
     if (hackStageIndex >= roundMinigames.length) {
       setPhase("won");
       return;
     }
+
     setLoseReason("unfinished-hack");
     setPhase("lost");
-  }, [hackStageIndex, roundMinigames.length]);
+  }, [hackStageIndex, roundMinigames.length, slideIndex]);
 
-  // Maps fractional speech progress (0 to 1) onto sequential slide beats without clobbering manual arrow-key browsing.
-  const handleSpeechProgress = useCallback((progress: number) => {
-    const nextAutoSlideIndex = Math.min(
-      speechSlideBeats - 1,
-      Math.floor(progress * speechSlideBeats),
-    );
-    setAutoSlideIndex(nextAutoSlideIndex);
-  }, []);
+  // Advances to the next slide only when the player clicks the unlocked Next Slide button on takt.
+  const handleNextSlide = useCallback(() => {
+    if (!isSlideSpeechComplete || slideIndex >= presentationSlides.length - 1) {
+      return;
+    }
+
+    // Zero the engine's slide caret and refresh its pause timer before flipping slides so the incoming slide starts with a clean breather.
+    resetSlideCursor();
+    setIsSlideSpeechComplete(false);
+    setSlideIndex((currentSlideIndex) => currentSlideIndex + 1);
+  }, [isSlideSpeechComplete, resetSlideCursor, slideIndex]);
 
   // Resets suspicion, stolen loot, hack stages, randomized round lineup, teleprompter progress, slide position, focus, overlay state, and phase for an instant replay.
   const handleRestart = useCallback(() => {
     resetEngine();
     resetLoot();
     setActiveFocus("speech");
-    setAutoSlideIndex(0);
     setHackStageIndex(0);
+    setIsSlideSpeechComplete(false);
     setLoseReason("suspicion");
     setPhase("playing");
     // Draws a fresh random five-minigame sequence so replays never repeat the exact same static lineup.
     setRoundMinigames(pickRoundMinigames(minigameRegistry));
     setRunCount((previousRunCount) => previousRunCount + 1);
     setShowEndOverlay(false);
-    setSlideOffset(0);
+    setSlideIndex(0);
   }, [resetEngine, resetLoot]);
 
   // Shows the victory modal immediately on win, while giving the security guard a brief spotlight beat to catch the player on loss.
@@ -193,25 +200,6 @@ export function App() {
     return () => window.clearTimeout(overlayTimerId);
   }, [phase]);
 
-  // Allows pressing ArrowLeft/ArrowRight to click through slides only while speech holds focus so directional hack minigames never collide.
-  useEffect(() => {
-    if (phase !== "playing" || activeFocus === "hack") {
-      return;
-    }
-
-    function handleSlideHotkey(keyboardEvent: KeyboardEvent) {
-      if (keyboardEvent.key === "ArrowRight") {
-        setSlideOffset((currentOffset) => currentOffset + 1);
-      }
-      if (keyboardEvent.key === "ArrowLeft") {
-        setSlideOffset((currentOffset) => currentOffset - 1);
-      }
-    }
-
-    window.addEventListener("keydown", handleSlideHotkey);
-    return () => window.removeEventListener("keydown", handleSlideHotkey);
-  }, [activeFocus, phase]);
-
   // Allows pressing Enter only once the end-of-run overlay is visible so frantic typing at bust never skips the guard catch moment.
   useEffect(() => {
     if (!showEndOverlay) {
@@ -227,12 +215,6 @@ export function App() {
     window.addEventListener("keydown", handleRestartHotkey);
     return () => window.removeEventListener("keydown", handleRestartHotkey);
   }, [handleRestart, showEndOverlay]);
-
-  // Wraps combined automatic and manual slide offsets cleanly into the 50-slide deck bounds even for negative offsets.
-  const slideIndex =
-    (((autoSlideIndex + slideOffset) % presentationSlides.length) +
-      presentationSlides.length) %
-    presentationSlides.length;
 
   // Flashes the accidental speaker-feed terminal leak on the stage screen during overload, failed hacks, or high-suspicion typos.
   const isSlideGlitching =
@@ -299,6 +281,7 @@ export function App() {
       {/* Fixed non-draggable takt screen layered over the game scene alongside the bottom audience meter. */}
       <TaktWindow
         activeFocus={activeFocus}
+        canAdvanceSlide={isSlideSpeechComplete}
         hackPanel={
           <HackBay
             isFocused={activeFocus === "hack"}
@@ -320,13 +303,13 @@ export function App() {
           }
           setActiveFocus(nextFocus);
         }}
+        onNextSlide={handleNextSlide}
         onSpeechComplete={handleSpeechComplete}
         onSpeechCorrectKey={handleCorrectKey}
         onSpeechMistake={handleMistake}
-        onSpeechProgress={handleSpeechProgress}
         pauseZone={snapshot.pauseZone}
         speechResetKey={runCount}
-        speechText={sampleSpeechText}
+        speechText={currentSlide.speakerNotes}
       />
 
       {/* Full-width audience suspicion meter docked to the bottom edge of the whole game. */}

@@ -118,10 +118,20 @@ function isClausePunctuation(character: string | undefined): boolean {
 }
 
 // Classifies the current cursor position so both suspicion math and UI badges know whether pausing here is safe or awkward.
-export function getPauseZone(speechText: string, typedLength: number): PauseZone {
-  // Before the first character or after finishing the speech, pause pressure is inactive.
-  if (typedLength <= 0 || typedLength >= speechText.length) {
+export function getPauseZone(
+  speechText: string,
+  typedLength: number,
+  // True once the keynote has begun; lets start-of-slide index 0 act as a natural breather after slide flips instead of disabling pause tracking.
+  hasStarted = true,
+): PauseZone {
+  // Before the first keystroke of a run, pause pressure stays inactive.
+  if (!hasStarted) {
     return "idle";
+  }
+
+  // Sitting at the start of a fresh slide or lingering after finishing a slide's notes gives a sentence-break breather, then slowly builds suspicion if the player stalls instead of clicking Next Slide.
+  if (typedLength <= 0 || typedLength >= speechText.length) {
+    return "sentence-break";
   }
 
   // Inspect characters directly around the caret inside the target script rather than raw typos.
@@ -323,6 +333,15 @@ export function useSuspicionEngine({
       );
     }
   }, [isPaused]);
+
+  // Resets only the per-slide cursor position when advancing to the next slide so suspicion, cadence, and active-run state carry across smoothly.
+  const resetSlideCursor = useCallback(() => {
+    const state = simulationReference.current;
+    // Reset typedLength to 0 so pause-zone checks read the start of the incoming slide instead of stale offsets from the previous slide.
+    state.typedLength = 0;
+    // Refresh the pause clock on slide flip so the new slide's breather window begins cleanly right as it appears.
+    state.lastActivityTimestamp = performance.now();
+  }, []);
   // Runs a smooth requestAnimationFrame tick while playing to detect pauses, scale chaos, and evaluate the 100% slack buffer.
   useEffect(() => {
     if (phase !== "playing") {
@@ -341,7 +360,12 @@ export function useSuspicionEngine({
       previousFrameTimestamp = currentFrameTimestamp;
 
       const state = simulationReference.current;
-      const pauseZone = getPauseZone(speechText, state.typedLength);
+      // Pass hasStarted so start-of-slide index 0 behaves as a gentle breather after advancing slides rather than halting pause detection.
+      const pauseZone = getPauseZone(
+        speechText,
+        state.typedLength,
+        state.hasStarted,
+      );
 
       // Default frame metrics before evaluating pause pressure.
       let graceRemaining = 1;
@@ -471,6 +495,7 @@ export function useSuspicionEngine({
     handleHackFail,
     handleMistake,
     resetEngine,
+    resetSlideCursor,
     snapshot,
   };
 }

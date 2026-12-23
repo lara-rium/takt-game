@@ -120,6 +120,11 @@ export function SpeakerNotes({
         return;
       }
 
+      // Once the current slide's notes are fully typed, lock further input until the player clicks to advance.
+      if (typedText.length >= speechText.length) {
+        return;
+      }
+
       // Accept only single printable characters; ignore non-character keys including Backspace, Shift, Escape, and Arrow keys so players cannot erase spoken words.
       if (keyboardEvent.key.length !== 1) {
         return;
@@ -127,11 +132,6 @@ export function SpeakerNotes({
 
       // Prevent Space from scrolling the page or triggering focused buttons.
       keyboardEvent.preventDefault();
-
-      // Stop accepting extra input once the speech script is completely typed.
-      if (typedText.length >= speechText.length) {
-        return;
-      }
 
       // Advance the typed buffer even on typos so Monkeytype-style red highlights and gibberish flow naturally.
       const nextTypedText = `${typedText}${keyboardEvent.key}`;

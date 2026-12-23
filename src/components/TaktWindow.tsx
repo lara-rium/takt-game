@@ -1,7 +1,7 @@
 // Crisp tactical icons from lucide-react give the takt bezel its Operation: Tango spy-hardware identity.
-import { Mic, Radio, Terminal, Wifi } from "lucide-react";
-// Motion drives the subtle focus ring transitions and hardware mount animation.
-import { motion } from "motion/react";
+import { ArrowRight, Mic, Radio, Terminal, Wifi } from "lucide-react";
+// Motion drives the subtle focus ring transitions, hardware mount, and pop-out side clicker prompt.
+import { AnimatePresence, motion } from "motion/react";
 // React hooks and types support the hack panel slot, progress display, and Tab focus switching.
 import { type ReactNode, useEffect, useState } from "react";
 // Shared types keep keyboard focus routing and safe pause indicators aligned with the rest of the game engine.
@@ -13,6 +13,8 @@ import { SpeakerNotes } from "./SpeakerNotes";
 export interface TaktWindowProps {
   // Controls whether keyboard input currently routes to speaker notes ("speech") or the bottom hack slot ("hack").
   activeFocus: ActiveFocus;
+  // Unlocks the physical Next Slide clicker button once the current slide's speaker notes are fully typed.
+  canAdvanceSlide?: boolean;
   // Optional extra classes so the host scene can override corner placement or z-index if needed.
   className?: string;
   // Bottom section content rendered by the hacking minigame agent; shows a standby panel when omitted.
@@ -23,6 +25,8 @@ export interface TaktWindowProps {
   isInputDisabled?: boolean;
   // Called whenever the player switches focus via Tab or by clicking either section of the takt screen.
   onFocusChange: (nextFocus: ActiveFocus) => void;
+  // Triggered exclusively when the player clicks the tactile Next Slide button on the takt clicker.
+  onNextSlide?: () => void;
   // Forwarded from SpeakerNotes when the current speech script reaches 100% completion.
   onSpeechComplete?: () => void;
   // Forwarded from SpeakerNotes on every accurate keystroke with the updated typed length.
@@ -42,11 +46,13 @@ export interface TaktWindowProps {
 // Non-draggable takt handheld overlay pinned on top of the game camera view with top speaker notes and bottom hack bay.
 export function TaktWindow({
   activeFocus,
+  canAdvanceSlide = false,
   className = "",
   hackPanel,
   isHackLocked = false,
   isInputDisabled = false,
   onFocusChange,
+  onNextSlide,
   onSpeechComplete,
   onSpeechCorrectKey,
   onSpeechMistake,
@@ -103,16 +109,80 @@ export function TaktWindow({
   const isHackFocused = activeFocus === "hack";
   // Highlights the teleprompter badge whenever the player lands on a natural sentence break.
   const isSafeBreather = pauseZone === "sentence-break";
+  // Enables the hardware clicker button only after the active slide's notes finish and while the run is live.
+  const isNextSlideEnabled = canAdvanceSlide && !isInputDisabled;
 
   return (
-    // Fixed non-draggable overlay pinned to the bottom-right corner alongside the bottom-left audience meter.
+    // Fixed non-draggable wrapper pinned to the bottom-right corner; keeping the outer shell transparent lets the side button layer behind the opaque takt bezel.
     <motion.aside
       animate={{ opacity: 1, y: 0 }}
       aria-label="takt covert clicker display"
-      className={`fixed right-5 bottom-5 z-50 w-[440px] max-w-[calc(100vw-2.5rem)] select-none rounded-2xl border-2 border-zinc-700 bg-zinc-950 text-zinc-100 shadow-[6px_6px_0px_rgba(0,0,0,0.85)] ${className}`}
+      className={`fixed right-5 bottom-5 z-50 w-[440px] max-w-[calc(100vw-2.5rem)] select-none ${className}`}
       initial={{ opacity: 0, y: 16 }}
       transition={{ duration: 0.25, ease: "easeOut" }}
     >
+      {/* Side hardware cluster layered at z-0 behind the z-10 takt casing so pressing the button depresses smoothly into the frame. */}
+      <div className="absolute top-4 right-full z-0 flex items-center">
+        {/* Callout prompt appears only once the active slide's notes finish typing, pointing straight at the side button. */}
+        <AnimatePresence>
+          {isNextSlideEnabled && (
+            <motion.div
+              animate={{ opacity: 1, x: [0, 4, 0] }}
+              className="pointer-events-none mr-2.5 flex items-center gap-1.5 whitespace-nowrap rounded-lg border-2 border-emerald-300 bg-zinc-950 px-2.5 py-1.5 font-mono text-[11px] font-bold tracking-wider text-emerald-200 uppercase shadow-[4px_4px_0px_rgba(0,0,0,0.9)]"
+              exit={{ opacity: 0, x: 8 }}
+              initial={{ opacity: 0, x: 10 }}
+              transition={{
+                opacity: { duration: 0.16, ease: "easeOut" },
+                x: { duration: 0.9, ease: "easeInOut", repeat: Infinity },
+              }}
+            >
+              <span>Click for Next Slide</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Always-visible physical side button tucked 8px (-mr-2) behind the bezel; pr-2 keeps grip ridges centered on the exposed nub while active:translate-x-1.5 slides it cleanly into the casing. */}
+        <button
+          aria-label="Next slide"
+          className={`relative -mr-2 flex h-12 w-6 flex-col items-center justify-center gap-1 rounded-l-lg border-2 border-r-0 pr-2 shadow-[-3px_4px_0px_rgba(0,0,0,0.9)] transition-all ${
+            isNextSlideEnabled
+              ? "cursor-pointer border-emerald-200 bg-emerald-400 hover:bg-emerald-300 active:translate-x-1.5"
+              : "cursor-not-allowed border-zinc-700 bg-zinc-800"
+          }`}
+          disabled={!isNextSlideEnabled}
+          onClick={(clickEvent) => {
+            // Keep click handling isolated and drop DOM focus right away so Enter or Space can never fire the physical side button.
+            clickEvent.stopPropagation();
+            clickEvent.currentTarget.blur();
+            // Snap keyboard focus back to speaker notes so the player can immediately start typing the incoming slide.
+            onFocusChange("speech");
+            onNextSlide?.();
+          }}
+          tabIndex={-1}
+          type="button"
+        >
+          {/* Three machined grip ridges give the protruding side button a tactile hardware silhouette in both locked and armed states. */}
+          <span
+            className={`h-[2px] w-2 rounded-full ${
+              isNextSlideEnabled ? "bg-zinc-950/60" : "bg-zinc-600"
+            }`}
+          />
+          <span
+            className={`h-[2px] w-2 rounded-full ${
+              isNextSlideEnabled ? "bg-zinc-950/60" : "bg-zinc-600"
+            }`}
+          />
+          <span
+            className={`h-[2px] w-2 rounded-full ${
+              isNextSlideEnabled ? "bg-zinc-950/60" : "bg-zinc-600"
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Opaque hardware casing layered at z-10 in front of the side button so the button seats behind the outer bezel edge. */}
+      <div className="relative z-10 rounded-2xl border-2 border-zinc-700 bg-zinc-950 text-zinc-100 shadow-[6px_6px_0px_rgba(0,0,0,0.85)]">
       {/* Top hardware bezel strip styled like a tactical spy presentation clicker. */}
       <header className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/90 px-3.5 py-2 rounded-t-[14px]">
         {/* Device brand badge and live transmitter indicator dot. */}
@@ -259,6 +329,7 @@ export function TaktWindow({
           </div>
         )}
       </section>
+      </div>
     </motion.aside>
   );
 }
