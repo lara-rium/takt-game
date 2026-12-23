@@ -1,6 +1,6 @@
 <!doctype html>
-<!-- Root HTML document with language set for accessibility and browser heuristics. -->
-<html lang="en">
+<!-- Root HTML document set to Turkish so browser CSS uppercase handles İ/I properly. -->
+<html lang="tr">
   <head>
     <!-- UTF-8 encoding so symbols and special characters render properly. -->
     <meta charset="UTF-8" />
@@ -8,6 +8,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Browser tab title for the game. -->
     <title>takt</title>
+    <!-- Preconnect hints speed up loading tactile arcade/hardware display and monospace fonts; offline sessions fall back cleanly to system fonts. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Chakra Petch drives spy-hardware labels, Fredoka adds playful Paper Mario punch, and JetBrains Mono keeps teleprompter/terminal readouts crisp. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <!-- Mount target for React; removing this breaks createRoot in main.tsx. -->

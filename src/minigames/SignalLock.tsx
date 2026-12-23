@@ -187,7 +187,7 @@ export function SignalLock({
                 }`}
                 key={shardIndex}
               >
-                Shard {shardIndex + 1}
+                Parça {shardIndex + 1}
               </span>
             );
           })}
@@ -205,10 +205,10 @@ export function SignalLock({
           <Crosshair className="h-3 w-3" />
           <span>
             {feedback === "miss"
-              ? "Drift Error"
+              ? "Sapma Hatası"
               : feedback === "hit"
-                ? "Token Locked"
-                : "Sweep Active"}
+                ? "Sinyal Kilitli"
+                : "Tarama Aktif"}
           </span>
         </span>
       </div>
@@ -251,7 +251,7 @@ export function SignalLock({
 
       {/* Clear keyboard prompt reminding the player which keys trigger the capture lock. */}
       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Hit capture inside the cyan band.</span>
+        <span>İbre mavi banttayken yakala.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
           SPACE / ENTER
         </span>

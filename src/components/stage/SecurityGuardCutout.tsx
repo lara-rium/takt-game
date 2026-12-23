@@ -75,7 +75,7 @@ export function SecurityGuardCutout({
     >
       {/* Inline vector cutout with overflow-visible so sprint dust, extended grab arm, and comic burst never clip. */}
       <svg
-        aria-label="Bank security personnel watching the presentation"
+        aria-label="Sunumu izleyen banka güvenlik görevlisi"
         className="h-full max-w-full w-auto overflow-visible"
         viewBox="0 0 240 350"
       >
@@ -827,14 +827,15 @@ export function SecurityGuardCutout({
                 dominantBaseline="middle"
                 fill="#991b1b"
                 fontFamily="ui-sans-serif, system-ui, sans-serif"
-                fontSize="20"
+                fontSize="15"
                 fontWeight="900"
-                letterSpacing="0.04em"
+                letterSpacing="0.03em"
                 textAnchor="middle"
                 x="114"
                 y="5"
               >
-                CAUGHT!
+                {/* Slightly smaller 15px font keeps the longer Turkish starburst cry inside the polygon bounds. */}
+                YAKALANDIN!
               </text>
             </motion.g>
           )}

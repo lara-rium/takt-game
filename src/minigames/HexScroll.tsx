@@ -131,7 +131,7 @@ export function HexScroll({
       {/* Target offset header comparing required vault digits against live status. */}
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="text-zinc-400">
-          Target Offset:{" "}
+          Hedef Adres:{" "}
           <strong className="text-amber-300">{targetDigits.join(" - ")}</strong>
         </span>
         <span
@@ -144,10 +144,10 @@ export function HexScroll({
           }
         >
           {hasErrorFlash
-            ? "Offset Mismatch!"
+            ? "Adres Uyuşmadı!"
             : isAllMatched
-              ? "Press Enter!"
-              : "Dial Register"}
+              ? "Enter'a Bas!"
+              : "Kaydı Ayarla"}
         </span>
       </div>
 
@@ -192,9 +192,9 @@ export function HexScroll({
 
       {/* Compact key-binding legend below the tumblers. */}
       <div className="flex items-center justify-between text-[10px] text-zinc-400">
-        <span>Arrows/WASD to dial.</span>
+        <span>Ayarlamak için Oklar/WASD.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-amber-300">
-          ENTER TO LOCK
+          KİLİT İÇİN ENTER
         </span>
       </div>
     </div>

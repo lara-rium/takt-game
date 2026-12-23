@@ -138,14 +138,14 @@ export function KeyMashHeat({
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="flex items-center gap-1 text-amber-300">
           <Flame className="h-3 w-3" />
-          <span>Overheat Lock Core</span>
+          <span>Kilit Çekirdeğini Isıt</span>
         </span>
         <span
           className={
             isStalled ? "font-bold text-rose-400" : "font-bold text-cyan-300"
           }
         >
-          {isStalled ? "Crank Stalled!" : `${Math.round(heat)}% Thermal`}
+          {isStalled ? "Pompa Takıldı!" : `%${Math.round(heat)} Isı`}
         </span>
       </div>
 
@@ -172,7 +172,7 @@ export function KeyMashHeat({
               : "border-zinc-800 bg-zinc-900 text-zinc-500"
           }`}
         >
-          A / ← Left
+          A / ← Sol
         </div>
         <div
           className={`flex h-10 items-center justify-center rounded-lg border-2 text-xs font-black tracking-wider uppercase transition-all ${
@@ -181,7 +181,7 @@ export function KeyMashHeat({
               : "border-zinc-800 bg-zinc-900 text-zinc-500"
           }`}
         >
-          D / → Right
+          D / → Sağ
         </div>
       </div>
     </div>

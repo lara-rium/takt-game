@@ -24,6 +24,8 @@ export interface SuspicionSnapshot {
   audienceMood: AudienceMood;
   // Normalized 0-to-1 chaos factor scaling shake amplitude and visual glitches when suspicion rises.
   chaosIntensity: number;
+  // Active suspicion fill multiplier derived from completed breaches; scales all penalties and climb rates.
+  difficultyMultiplier: number;
   // Fractional 0-to-1 remaining free pause time before suspicion begins climbing.
   graceRemaining: number;
   // True once the player presses their first key so suspicion stays frozen before a run starts.
@@ -42,6 +44,8 @@ export interface SuspicionSnapshot {
 
 // Configuration passed into the suspicion engine hook from App.
 export interface UseSuspicionEngineOptions {
+  // Multiplier scaling every suspicion gain rate and spike; defaults to 1 when caller omits progressive difficulty.
+  difficultyMultiplier?: number;
   // Freezes suspicion accumulation and game-over checks when true so minigames can be tested freely.
   isPaused?: boolean;
   // Fires once when suspicion stays pinned at 100% long enough to exhaust the slack buffer.
@@ -62,6 +66,12 @@ interface PauseZonePolicy {
   risePerSecond: number;
 }
 
+// Gentle 0.3x starting fill multiplier so 100% of players survive the opening breaches while warming up.
+const STARTING_DIFFICULTY_MULTIPLIER = 0.3;
+// Breach count where suspicion reaches the 1.0x baseline so nearly every player can clear 10 breaches.
+const BASELINE_DIFFICULTY_BREACH = 10;
+// Superlinear exponent (1.6) keeps breaches 0-10 gentle while ramping breaches 20-30+ into expert territory (~4.36x at breach 30).
+const DIFFICULTY_CURVE_EXPONENT = 1.6;
 // Default inter-keystroke pace (~37 WPM) used before the player establishes their personal rhythm.
 const DEFAULT_CADENCE_MILLISECONDS = 320;
 // Lower clamp prevents ultra-fast typists from getting an impossibly tiny pause window.
@@ -183,6 +193,17 @@ export function getPauseZone(
   return "mid-word";
 }
 
+// Computes the suspicion fill multiplier for the current breach count; omitting this would keep every breach stuck at flat 1x speed.
+// Parameter breachesCompleted: zero-based number of completed minigames driving the escalating curve (0 -> 0.3x, 10 -> 1.0x, 30 -> ~4.36x).
+export function getDifficultyMultiplier(breachesCompleted: number): number {
+  return (
+    STARTING_DIFFICULTY_MULTIPLIER +
+    (1 - STARTING_DIFFICULTY_MULTIPLIER) *
+      (breachesCompleted / BASELINE_DIFFICULTY_BREACH) **
+        DIFFICULTY_CURVE_EXPONENT
+  );
+}
+
 // Maps raw 0-to-100 suspicion into the three core crowd mood states.
 function deriveAudienceMood(suspicion: number): AudienceMood {
   if (suspicion >= 60) {
@@ -196,6 +217,7 @@ function deriveAudienceMood(suspicion: number): AudienceMood {
 
 // Drives typing-speed-agnostic suspicion, pause forgiveness, chaotic rising intensity, and 100% game-over slack.
 export function useSuspicionEngine({
+  difficultyMultiplier = 1,
   isPaused = false,
   onGameOver,
   phase,
@@ -205,6 +227,7 @@ export function useSuspicionEngine({
   const [snapshot, setSnapshot] = useState<SuspicionSnapshot>({
     audienceMood: "engaged",
     chaosIntensity: 0,
+    difficultyMultiplier,
     graceRemaining: 1,
     hasStarted: false,
     isRising: false,
@@ -233,6 +256,10 @@ export function useSuspicionEngine({
     typedLength: 0,
   });
 
+  // Mirror the live difficulty multiplier in a ref so callbacks and the 60fps loop apply new breach difficulty immediately without restarting effects.
+  const difficultyMultiplierReference = useRef(difficultyMultiplier);
+  difficultyMultiplierReference.current = difficultyMultiplier;
+
   // Keep the latest onGameOver callback in a ref so the animation loop never captures a stale closure.
   const onGameOverReference = useRef(onGameOver);
   onGameOverReference.current = onGameOver;
@@ -257,6 +284,7 @@ export function useSuspicionEngine({
     setSnapshot({
       audienceMood: "engaged",
       chaosIntensity: 0,
+      difficultyMultiplier: STARTING_DIFFICULTY_MULTIPLIER,
       graceRemaining: 1,
       hasStarted: false,
       isRising: false,
@@ -315,7 +343,12 @@ export function useSuspicionEngine({
         return;
       }
 
-      state.suspicion = Math.min(100, state.suspicion + MISTAKE_PENALTY);
+      // Scale the typo suspicion spike by the live breach difficulty multiplier; skipping this would leave mistakes stuck at early-game severity.
+      state.suspicion = Math.min(
+        100,
+        state.suspicion +
+          MISTAKE_PENALTY * difficultyMultiplierReference.current,
+      );
       state.lastTrigger = "mistake";
 
       // Additional mistakes while already at 100% chip away at the remaining slack buffer faster.
@@ -343,7 +376,12 @@ export function useSuspicionEngine({
       return;
     }
 
-    state.suspicion = Math.min(100, state.suspicion + HACK_FAIL_PENALTY);
+    // Scale failed hack suspicion spikes by the live difficulty multiplier so botched minigames get deadlier on later breaches.
+    state.suspicion = Math.min(
+      100,
+      state.suspicion +
+        HACK_FAIL_PENALTY * difficultyMultiplierReference.current,
+    );
     state.lastTrigger = "hack-fail";
 
     // Botching a hack while already pinned at 100% eats into the hidden overload buffer faster.
@@ -390,7 +428,12 @@ export function useSuspicionEngine({
         return;
       }
 
-      state.suspicion = Math.min(100, state.suspicion + POINTER_MISS_PENALTY);
+      // Scale missed slide pointer penalties by the live difficulty multiplier so late-run laser slips punish harder.
+      state.suspicion = Math.min(
+        100,
+        state.suspicion +
+          POINTER_MISS_PENALTY * difficultyMultiplierReference.current,
+      );
       state.lastTrigger = pointerTrigger;
 
       // Missing a slide cue while already pinned at 100% burns extra overload slack buffer.
@@ -463,12 +506,15 @@ export function useSuspicionEngine({
           Math.min(1, 1 - pausedMilliseconds / graceMilliseconds),
         );
 
-        // Once the player stalls past their grace window, climb suspicion at the current zone's rate.
+        // Once the player stalls past their grace window, climb suspicion at the current zone's difficulty-scaled rate.
         if (pausedMilliseconds > graceMilliseconds) {
           isPauseClimbing = true;
           state.suspicion = Math.min(
             100,
-            state.suspicion + policy.risePerSecond * deltaSeconds,
+            state.suspicion +
+              policy.risePerSecond *
+                difficultyMultiplierReference.current *
+                deltaSeconds,
           );
           state.lastTrigger = "pause";
           // Normalize zone harshness (0.2 to 1) so mid-word pauses shake far harder than gentle sentence-break drift.
@@ -486,9 +532,13 @@ export function useSuspicionEngine({
       const isPointerClimbing =
         !isPaused && state.hasStarted && pointerTrigger !== null;
       if (isPointerClimbing && pointerTrigger !== null) {
+        // Scale continuous laser violation climb by the active difficulty multiplier so hovering late/off-target fills faster on deeper breaches.
         state.suspicion = Math.min(
           100,
-          state.suspicion + POINTER_VIOLATION_RISE_PER_SECOND * deltaSeconds,
+          state.suspicion +
+            POINTER_VIOLATION_RISE_PER_SECOND *
+              difficultyMultiplierReference.current *
+              deltaSeconds,
         );
         state.lastTrigger = pointerTrigger;
       }
@@ -507,6 +557,7 @@ export function useSuspicionEngine({
           setSnapshot({
             audienceMood: "suspicious",
             chaosIntensity: 1,
+            difficultyMultiplier: difficultyMultiplierReference.current,
             graceRemaining: 0,
             hasStarted: state.hasStarted,
             isRising: true,
@@ -557,6 +608,7 @@ export function useSuspicionEngine({
       setSnapshot({
         audienceMood: deriveAudienceMood(state.suspicion),
         chaosIntensity: baseChaos,
+        difficultyMultiplier: difficultyMultiplierReference.current,
         graceRemaining,
         hasStarted: state.hasStarted,
         isRising,

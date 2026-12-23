@@ -129,10 +129,10 @@ export function WireSplice({ onFail, onProgress, onSuccess }: MinigameProps) {
       <div className="flex items-center justify-between text-[10px] tracking-wider text-zinc-400 uppercase">
         <span className="flex items-center gap-1 text-cyan-300">
           <Cable className="h-3 w-3" />
-          <span>Match Signal Terminals</span>
+          <span>Sinyal Uçlarını Eşleştir</span>
         </span>
         <span>
-          {splicedIds.length} / {WIRE_CHANNELS.length} Spliced
+          {splicedIds.length} / {WIRE_CHANNELS.length} Bağlı
         </span>
       </div>
 

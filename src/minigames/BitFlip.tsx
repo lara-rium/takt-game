@@ -99,7 +99,7 @@ export function BitFlip({ onFail, onProgress, onSuccess }: MinigameProps) {
         <span className="flex items-center gap-1.5 text-zinc-400">
           <Binary className="h-3.5 w-3.5 text-cyan-300" />
           <span>
-            Byte {roundIndex + 1}/{TOTAL_ROUNDS} · Target:{" "}
+            Bayt {roundIndex + 1}/{TOTAL_ROUNDS} · Hedef:{" "}
             <strong className="text-amber-300">{targetValue}</strong>
           </span>
         </span>
@@ -112,7 +112,7 @@ export function BitFlip({ onFail, onProgress, onSuccess }: MinigameProps) {
                 : "text-cyan-300"
           }
         >
-          Sum: {currentSum}
+          Toplam: {currentSum}
         </span>
       </div>
 
@@ -152,7 +152,7 @@ export function BitFlip({ onFail, onProgress, onSuccess }: MinigameProps) {
           type="button"
         >
           <Check className="mb-0.5 h-3.5 w-3.5" />
-          <span>Set</span>
+          <span>Onayla</span>
         </button>
       </motion.div>
     </div>

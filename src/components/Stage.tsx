@@ -122,7 +122,7 @@ export function Stage({
           ? { x: [0, -8, 8, -5, 4, 0], y: [0, 3, -3, 2, 0] }
           : { x: 0, y: 0 }
       }
-      aria-label="Corporate keynote stage"
+      aria-label="Kurumsal sunum sahnesi"
       className="relative h-full w-full overflow-hidden bg-[#161c2c]"
       transition={{ duration: 0.36 }}
     >

@@ -104,7 +104,7 @@ export function LaserTrim({
         <span className="flex items-center gap-1 text-cyan-300">
           <Crosshair className="h-3 w-3" />
           <span>
-            Shot {Math.min(shotCount + 1, TOTAL_SHOTS)} / {TOTAL_SHOTS}
+            Atış {Math.min(shotCount + 1, TOTAL_SHOTS)} / {TOTAL_SHOTS}
           </span>
         </span>
         <span
@@ -117,10 +117,10 @@ export function LaserTrim({
           }
         >
           {hasErrorFlash
-            ? "Beam Missed!"
+            ? "Işın Iskaladı!"
             : isLockedOn
-              ? "Locked · Press Space!"
-              : "Aim Beam At Sensor"}
+              ? "Kilitlendi · Space'e Bas!"
+              : "Işını Sensöre Hizala"}
         </span>
       </div>
 
@@ -173,7 +173,7 @@ export function LaserTrim({
       {/* Mouse angle slider paired with keyboard Fire reminder. */}
       <div className="flex items-center gap-2 text-[10px]">
         <span className="font-bold tracking-wider text-zinc-400 uppercase">
-          Mirror
+          Ayna
         </span>
         <input
           className="h-1.5 flex-1 cursor-pointer accent-cyan-400"
@@ -185,7 +185,7 @@ export function LaserTrim({
           value={aimY}
         />
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-amber-300">
-          SPACE TO FIRE
+          ATEŞ İÇİN SPACE
         </span>
       </div>
     </div>

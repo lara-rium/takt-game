@@ -7,7 +7,7 @@ import {
   useMotionValue,
   useSpring,
 } from "motion/react";
-// React hooks track laser coordinates, target overlap, grace timers, and transient completion badges.
+// React hooks track laser coordinates, measured slide target bounds, grace timers, and transient completion badges.
 import {
   type PointerEvent,
   useCallback,
@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from "react";
-// Shared cue types align target phases and coordinates with App and SpeakerNotes.
+// Shared cue types align target phases and targetIds with App and SpeakerNotes.
 import type {
   PointerCueMode,
   PointerCueStatus,
@@ -24,13 +24,27 @@ import type {
 
 // Transient outcome notice passed from the host whenever a cue finishes cleanly or gets missed.
 export interface CueResolutionNotice {
-  // Resolved cue providing coordinates where the pop badge should appear.
+  // Resolved cue providing targetId so the pop badge anchors right over that slide element.
   cue: SlidePointerCue;
   // Outcome determining green completion vs. crimson miss styling.
   status: PointerCueStatus;
 }
 
-// Props for the slide-scoped laser pointer and hold-then-release dummy target overlay; keys are ordered alphabetically.
+// Slide-local pixel bounding box measured from a real [data-pointer-target] element inside the active slide.
+interface TargetRect {
+  height: number;
+  left: number;
+  top: number;
+  width: number;
+}
+
+// Transient resolution badge anchored at the resolved slide element's pixel center.
+interface PositionedResolutionNotice extends CueResolutionNotice {
+  centerX: number;
+  centerY: number;
+}
+
+// Props for the slide-scoped laser pointer and DOM-anchored target highlight overlay; keys are ordered alphabetically.
 export interface SlideLaserOverlayProps {
   // Currently mounted slide target cue; null when no hold or release interaction is active.
   activeCue: SlidePointerCue | null;
@@ -40,12 +54,14 @@ export interface SlideLaserOverlayProps {
   cueWindowProgress: number;
   // Disables the custom laser cursor and target interaction when the game is not in the active playing phase.
   isDisabled?: boolean;
-  // Most recent completed or missed cue notice used to flash a brief pop badge at its coordinates.
+  // Most recent completed or missed cue notice used to flash a brief pop badge over the resolved slide area.
   lastResolution: CueResolutionNotice | null;
   // Reports live laser-over-target hover changes so the host can manage hold/release transitions and takt HUD badges.
   onHoverChange: (isHovering: boolean) => void;
   // Reports the active violation mode ("hold" when failing to point, "release" when lingering) or null when compliant.
   onViolationChange: (violationMode: PointerCueMode | null) => void;
+  // Zero-based active slide index used to scope DOM queries strictly to the incoming slide during AnimatePresence transitions.
+  slideIndex: number;
 }
 
 // Grace delay after entering a speech hover area before failing to hover starts raising suspicion.
@@ -56,6 +72,10 @@ const LASER_REENGAGE_GRACE_MILLISECONDS = 300;
 const LASER_RELEASE_GRACE_MILLISECONDS = 850;
 // How long completed/missed confirmation badges stay visible before fading out.
 const FEEDBACK_BADGE_DURATION_MILLISECONDS = 700;
+// Subtle outward padding around the highlighted slide element so the border hugs cards cleanly without obscuring text.
+const FRAME_OUTSET_PIXELS = 4;
+// Forgiving hit-test padding so hovering near a card or chip edge registers reliably without frustrating pixel hunting.
+const TARGET_HIT_PADDING_PIXELS = 6;
 // Snappy spring config giving the laser dot subtle real-world hand physics without sluggish cursor lag.
 const LASER_SPRING_CONFIG = {
   damping: 42,
@@ -63,7 +83,7 @@ const LASER_SPRING_CONFIG = {
   stiffness: 900,
 };
 
-// Slide-only laser pointer cursor and continuous hold-then-release dummy target overlay mounted inside PresentationScreen.
+// Slide-only laser pointer cursor and DOM-anchored highlight overlay mounted inside PresentationScreen.
 export function SlideLaserOverlay({
   activeCue,
   cueMode,
@@ -72,11 +92,14 @@ export function SlideLaserOverlay({
   lastResolution,
   onHoverChange,
   onViolationChange,
+  slideIndex,
 }: SlideLaserOverlayProps) {
-  // Transient pop badge shown briefly where the latest cue was completed or missed.
+  // Measured pixel rect of activeCue's real slide DOM element relative to the overlay container.
+  const [targetRect, setTargetRect] = useState<TargetRect | null>(null);
+  // Transient pop badge anchored at the resolved slide element's center when a cue completes or misses.
   const [visibleResolution, setVisibleResolution] =
-    useState<CueResolutionNotice | null>(null);
-  // True while the pointer sits directly inside the active dummy target's bounding box.
+    useState<PositionedResolutionNotice | null>(null);
+  // True while the pointer sits directly over the active slide element's bounding box.
   const [isHoveringTarget, setIsHoveringTarget] = useState(false);
   // True while the cursor is inside the presentation slide bounds so the laser dot appears only over slides.
   const [isLaserVisible, setIsLaserVisible] = useState(false);
@@ -90,11 +113,9 @@ export function SlideLaserOverlay({
   const smoothLaserX = useSpring(rawLaserX, LASER_SPRING_CONFIG);
   const smoothLaserY = useSpring(rawLaserY, LASER_SPRING_CONFIG);
 
-  // Overlay container ref used to translate viewport client coordinates into slide-local pixels.
+  // Overlay container ref used both to find the sibling slide DOM and translate client coordinates into slide-local pixels.
   const overlayElementReference = useRef<HTMLDivElement | null>(null);
-  // Active dummy target element ref used for direct bounding-box hit testing even when a cue spawns under a stationary cursor.
-  const targetElementReference = useRef<HTMLDivElement | null>(null);
-  // Latest viewport cursor coordinates kept in a ref so cue spawns can check hover immediately without waiting for mouse movement.
+  // Latest viewport cursor coordinates kept in a ref so cue activations check hover immediately without waiting for mouse movement.
   const pointerClientPositionReference = useRef<{
     clientX: number;
     clientY: number;
@@ -109,19 +130,39 @@ export function SlideLaserOverlay({
   const onViolationChangeReference = useRef(onViolationChange);
   onViolationChangeReference.current = onViolationChange;
 
-  // Shows a short-lived hit or miss pop badge whenever lastResolution changes.
-  useEffect(() => {
-    if (!lastResolution) {
-      return;
-    }
+  // Looks up the real HTML or SVG element on the active slide matching targetId; scoping by data-slide-index ignores exiting slides.
+  const findSlideTargetElement = useCallback(
+    (targetId: string): Element | null => {
+      const slideContainer = overlayElementReference.current?.parentElement;
+      if (!slideContainer) {
+        return null;
+      }
+      return slideContainer.querySelector(
+        `[data-slide-index="${slideIndex}"] [data-pointer-target="${targetId}"]`,
+      );
+    },
+    [slideIndex],
+  );
 
-    setVisibleResolution(lastResolution);
-    const clearTimerId = window.setTimeout(() => {
-      setVisibleResolution(null);
-    }, FEEDBACK_BADGE_DURATION_MILLISECONDS);
-
-    return () => window.clearTimeout(clearTimerId);
-  }, [lastResolution]);
+  // Converts a target element's viewport bounding box into slide-local coordinates relative to the overlay container.
+  const measureTargetRect = useCallback(
+    (targetId: string): TargetRect | null => {
+      const overlayElement = overlayElementReference.current;
+      const targetElement = findSlideTargetElement(targetId);
+      if (!overlayElement || !targetElement) {
+        return null;
+      }
+      const overlayBounds = overlayElement.getBoundingClientRect();
+      const targetBounds = targetElement.getBoundingClientRect();
+      return {
+        height: targetBounds.height,
+        left: targetBounds.left - overlayBounds.left,
+        top: targetBounds.top - overlayBounds.top,
+        width: targetBounds.width,
+      };
+    },
+    [findSlideTargetElement],
+  );
 
   // Updates hover state and notifies the host only when laser-over-target status actually changes.
   const updateHoverState = useCallback((nextIsHovering: boolean) => {
@@ -135,37 +176,105 @@ export function SlideLaserOverlay({
     setIsHoveringTarget(nextIsHovering);
   }, []);
 
-  // Checks whether the last known cursor position currently overlaps the mounted dummy target box.
+  // Checks whether the last known cursor position overlaps the active slide element's live bounding box (with cozy hit padding).
   const syncTargetHover = useCallback(() => {
     const pointerPosition = pointerClientPositionReference.current;
-    const targetElement = targetElementReference.current;
-    if (!pointerPosition || !targetElement) {
+    if (!pointerPosition || !activeCue) {
+      updateHoverState(false);
+      return;
+    }
+
+    const targetElement = findSlideTargetElement(activeCue.targetId);
+    if (!targetElement) {
       updateHoverState(false);
       return;
     }
 
     const targetBounds = targetElement.getBoundingClientRect();
     const isInsideTarget =
-      pointerPosition.clientX >= targetBounds.left &&
-      pointerPosition.clientX <= targetBounds.right &&
-      pointerPosition.clientY >= targetBounds.top &&
-      pointerPosition.clientY <= targetBounds.bottom;
+      pointerPosition.clientX >= targetBounds.left - TARGET_HIT_PADDING_PIXELS &&
+      pointerPosition.clientX <=
+        targetBounds.right + TARGET_HIT_PADDING_PIXELS &&
+      pointerPosition.clientY >= targetBounds.top - TARGET_HIT_PADDING_PIXELS &&
+      pointerPosition.clientY <=
+        targetBounds.bottom + TARGET_HIT_PADDING_PIXELS;
     updateHoverState(isInsideTarget);
-  }, [updateHoverState]);
+  }, [activeCue, findSlideTargetElement, updateHoverState]);
 
-  // Resets engagement tracking when a new cue mounts and immediately checks if the laser is already sitting over it.
+  // Shows a short-lived hit or miss pop badge right over the resolved slide element's center whenever lastResolution changes.
+  useEffect(() => {
+    if (!lastResolution) {
+      setVisibleResolution(null);
+      return;
+    }
+
+    const resolvedRect = measureTargetRect(lastResolution.cue.targetId);
+    if (!resolvedRect) {
+      return;
+    }
+
+    setVisibleResolution({
+      ...lastResolution,
+      centerX: resolvedRect.left + resolvedRect.width / 2,
+      centerY: resolvedRect.top + resolvedRect.height / 2,
+    });
+    const clearTimerId = window.setTimeout(() => {
+      setVisibleResolution(null);
+    }, FEEDBACK_BADGE_DURATION_MILLISECONDS);
+
+    return () => window.clearTimeout(clearTimerId);
+  }, [lastResolution, measureTargetRect]);
+
+  // Measures the active slide target element across mount transitions and container resizes, and syncs initial hover immediately.
   useEffect(() => {
     hasEngagedCueReference.current = false;
 
     if (!activeCue || isDisabled) {
+      setTargetRect(null);
       updateHoverState(false);
       return;
     }
 
-    // Defer one animation frame so the newly mounted target box has laid out before measuring getBoundingClientRect.
-    const measureFrameId = window.requestAnimationFrame(syncTargetHover);
-    return () => window.cancelAnimationFrame(measureFrameId);
-  }, [activeCue?.id, isDisabled, syncTargetHover, updateHoverState]);
+    let animationFrameId = 0;
+    let remainingSettleFrames = 14;
+
+    // Polls briefly while AnimatePresence finishes entering the slide so the highlight frame locks onto final resting pixels.
+    function syncMeasuredBounds() {
+      const nextRect = measureTargetRect(activeCue!.targetId);
+      if (nextRect) {
+        setTargetRect(nextRect);
+        syncTargetHover();
+      }
+      if (!nextRect || remainingSettleFrames > 0) {
+        remainingSettleFrames -= 1;
+        animationFrameId = window.requestAnimationFrame(syncMeasuredBounds);
+      }
+    }
+
+    animationFrameId = window.requestAnimationFrame(syncMeasuredBounds);
+
+    // Re-measure automatically whenever the projection curtain resizes with the browser window.
+    const resizeObserver = new ResizeObserver(() => {
+      const resizedRect = measureTargetRect(activeCue.targetId);
+      setTargetRect(resizedRect);
+      syncTargetHover();
+    });
+    if (overlayElementReference.current) {
+      resizeObserver.observe(overlayElementReference.current);
+    }
+
+    return () => {
+      window.cancelAnimationFrame(animationFrameId);
+      resizeObserver.disconnect();
+    };
+  }, [
+    activeCue,
+    isDisabled,
+    measureTargetRect,
+    slideIndex,
+    syncTargetHover,
+    updateHoverState,
+  ]);
 
   // Hide the laser and clear violations immediately if gameplay becomes disabled (e.g. game over or victory modal opens).
   useEffect(() => {
@@ -279,9 +388,11 @@ export function SlideLaserOverlay({
   const remainingWindowRatio =
     cueMode === "hold" ? Math.max(0, Math.min(1, 1 - cueWindowProgress)) : 0;
 
-  // Derived visual flags keep target colors and copy readable across hold, locked, release, and violation states.
+  // Derived visual flags keep frame colors and pill copy readable across hold, locked, release, and violation states.
   const isLockedHold = cueMode === "hold" && isHoveringTarget;
   const isReleaseMode = cueMode === "release";
+  // Flip the compact status pill to the bottom edge whenever the highlighted card sits near the top of the slide so it never clips.
+  const shouldDockPillBelow = targetRect !== null && targetRect.top < 30;
 
   return (
     // Covers the full slide canvas; cursor-none hides the OS arrow strictly over the slide while gameplay is active.
@@ -294,122 +405,111 @@ export function SlideLaserOverlay({
       onPointerMove={handlePointerMove}
       ref={overlayElementReference}
     >
-      {/* Active dummy text target spawned at the cue's coordinates for continuous hold during the phrase and release right after. */}
+      {/* Translucent tactical highlight frame hugging the real slide element so the underlying chart/text stays 100% readable. */}
       <AnimatePresence>
-        {activeCue && !isDisabled && (
+        {activeCue && targetRect && !isDisabled && (
           <motion.div
             animate={{
               opacity: 1,
-              scale: isLockedHold ? 1.04 : 1,
+              scale: 1,
               x: isViolating ? [0, -3, 3, -2, 0] : 0,
             }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 select-none"
-            exit={{ opacity: 0, scale: 0.85 }}
-            initial={{ opacity: 0, scale: 0.78 }}
+            className="pointer-events-none absolute select-none"
+            exit={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             key={activeCue.id}
-            ref={targetElementReference}
             style={{
-              left: `${activeCue.xPercent}%`,
-              top: `${activeCue.yPercent}%`,
+              height: targetRect.height + FRAME_OUTSET_PIXELS * 2,
+              left: targetRect.left - FRAME_OUTSET_PIXELS,
+              top: targetRect.top - FRAME_OUTSET_PIXELS,
+              width: targetRect.width + FRAME_OUTSET_PIXELS * 2,
             }}
             transition={{
-              opacity: { duration: 0.16, ease: "easeOut" },
-              scale: { duration: 0.16, ease: "easeOut" },
+              opacity: { duration: 0.14, ease: "easeOut" },
+              scale: { duration: 0.14, ease: "easeOut" },
               x: isViolating
                 ? { duration: 0.24, repeat: Infinity }
                 : { duration: 0.12 },
             }}
           >
-            {/* Expanding radar ring signaling when the player needs to move onto the target or move off it. */}
+            {/* Expanding radar ring signaling when the player needs to move onto the highlighted slide area or lift off it. */}
             {!isLockedHold && (
               <motion.span
-                animate={{ opacity: [0.65, 0], scale: [1, 1.45] }}
-                className={`pointer-events-none absolute inset-0 rounded-xl border-2 ${
+                animate={{ opacity: [0.6, 0], scale: [1, 1.06] }}
+                className={`absolute inset-0 rounded-xl border-2 ${
                   isReleaseMode && !isViolating
                     ? "border-amber-400"
                     : "border-rose-500"
                 }`}
                 transition={{
-                  duration: isViolating ? 0.5 : 0.9,
+                  duration: isViolating ? 0.45 : 0.85,
                   ease: "easeOut",
                   repeat: Infinity,
                 }}
               />
             )}
 
-            {/* Paper Mario x Operation: Tango target plaque communicating hold vs. locked vs. stop-hovering states. */}
+            {/* Open highlight frame with soft translucent wash so the player points directly at the real slide content. */}
             <div
-              className={`relative min-w-[158px] overflow-hidden rounded-xl border-2 border-[#1b1726] px-3 py-2 shadow-[4px_4px_0_#1b1726] transition-colors ${
+              className={`relative h-full w-full overflow-hidden rounded-xl border-[3px] transition-colors duration-100 ${
                 isLockedHold
-                  ? "bg-emerald-50 ring-2 ring-emerald-400"
+                  ? "border-emerald-400 bg-emerald-400/12 shadow-[0_0_0_2px_#1b1726,0_0_16px_rgba(52,211,153,0.45)]"
                   : isReleaseMode
                     ? isViolating
-                      ? "bg-rose-50 ring-2 ring-rose-500"
-                      : "bg-amber-50 ring-2 ring-amber-400"
-                    : "bg-[#fff8eb] ring-2 ring-rose-500/80"
+                      ? "border-rose-500 bg-rose-500/14 shadow-[0_0_0_2px_#1b1726,0_0_16px_rgba(244,63,94,0.45)]"
+                      : "border-amber-400 bg-amber-400/14 shadow-[0_0_0_2px_#1b1726,0_0_14px_rgba(251,191,36,0.4)]"
+                    : "border-rose-500 bg-rose-500/10 shadow-[0_0_0_2px_#1b1726,0_0_16px_rgba(244,63,94,0.4)]"
               }`}
             >
-              <div className="relative flex items-center gap-2">
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 border-[#1b1726] text-white ${
-                    isLockedHold
-                      ? "bg-emerald-500"
-                      : isReleaseMode && !isViolating
-                        ? "bg-amber-500"
-                        : "bg-rose-500"
-                  }`}
-                >
-                  {isReleaseMode ? (
-                    <MoveUpRight className="h-3.5 w-3.5" />
-                  ) : (
-                    <Crosshair className="h-3.5 w-3.5" />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <p
-                    className={`text-[9px] font-black tracking-[0.14em] uppercase ${
-                      isLockedHold
-                        ? "text-emerald-700"
-                        : isReleaseMode && !isViolating
-                          ? "text-amber-700"
-                          : "text-rose-700"
-                    }`}
-                  >
-                    {isReleaseMode
-                      ? isViolating
-                        ? "Move Laser Off!"
-                        : "Stop Hovering!"
-                      : isLockedHold
-                        ? "Keep Holding..."
-                        : isViolating
-                          ? "Hold Laser Here!"
-                          : "Hold Laser"}
-                  </p>
-                  <p className="truncate text-xs font-black text-[#1b1726]">
-                    {activeCue.label}
-                  </p>
-                </div>
-              </div>
-
-              {/* Bottom speech-window progress bar showing how much highlighted text remains before the player should release. */}
-              <div className="relative mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#1b1726]/15">
+              {/* Slim speech-window progress bar integrated along the bottom rim of the highlighted slide area. */}
+              <div className="absolute inset-x-0 bottom-0 h-1 bg-[#1b1726]/20">
                 <div
                   className={`h-full transition-[width,background-color] duration-100 ${
                     isLockedHold
-                      ? "bg-emerald-500"
+                      ? "bg-emerald-400"
                       : isReleaseMode
-                        ? "bg-amber-500"
+                        ? "bg-amber-400"
                         : "bg-rose-500"
                   }`}
                   style={{ width: `${remainingWindowRatio * 100}%` }}
                 />
               </div>
             </div>
+
+            {/* Compact Paper Mario x Operation: Tango prompt pill docked to the rim so it never covers the slide card's copy. */}
+            <div
+              className={`absolute right-1.5 flex items-center gap-1 rounded-full border-2 border-[#1b1726] px-2 py-0.5 text-[10px] font-black tracking-wider uppercase shadow-[2px_2px_0_#1b1726] ${
+                shouldDockPillBelow ? "-bottom-3.5" : "-top-3.5"
+              } ${
+                isLockedHold
+                  ? "bg-emerald-400 text-[#1b1726]"
+                  : isReleaseMode && !isViolating
+                    ? "bg-amber-400 text-[#1b1726]"
+                    : "bg-rose-500 text-white"
+              }`}
+            >
+              {isReleaseMode ? (
+                <MoveUpRight className="h-3 w-3 shrink-0 stroke-[3]" />
+              ) : (
+                <Crosshair className="h-3 w-3 shrink-0 stroke-[3]" />
+              )}
+              <span>
+                {isReleaseMode
+                  ? isViolating
+                    ? "Lazeri Çek!"
+                    : "Üstünden Çek!"
+                  : isLockedHold
+                    ? "Lazer Kilitli"
+                    : isViolating
+                      ? "Burayı Göster!"
+                      : "Lazeri Tut"}
+              </span>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Brief floating confirmation pop showing "Pointed!" or "Missed!" at the resolved cue's coordinates. */}
+      {/* Brief floating confirmation pop showing "Pointed!" or "Missed!" right over the resolved slide element. */}
       <AnimatePresence>
         {visibleResolution && (
           <motion.div
@@ -423,20 +523,20 @@ export function SlideLaserOverlay({
             initial={{ opacity: 0, scale: 0.75, y: 0 }}
             key={`${visibleResolution.cue.id}-${visibleResolution.status}`}
             style={{
-              left: `${visibleResolution.cue.xPercent}%`,
-              top: `${visibleResolution.cue.yPercent}%`,
+              left: visibleResolution.centerX,
+              top: visibleResolution.centerY,
             }}
             transition={{ duration: 0.22, ease: "easeOut" }}
           >
             {visibleResolution.status === "completed" ? (
               <>
                 <Check className="h-3.5 w-3.5 stroke-[3]" />
-                <span>Pointed!</span>
+                <span>İşaretlendi!</span>
               </>
             ) : (
               <>
                 <X className="h-3.5 w-3.5 stroke-[3]" />
-                <span>Missed!</span>
+                <span>Kaçırdın!</span>
               </>
             )}
           </motion.div>

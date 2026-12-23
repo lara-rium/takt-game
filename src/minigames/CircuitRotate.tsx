@@ -183,7 +183,7 @@ export function CircuitRotate({
     >
       {/* Top status row explaining the IN-to-OUT connection target. */}
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
-        <span className="text-cyan-300">Route IN (Top-Left) → OUT</span>
+        <span className="text-cyan-300">Hattı Bağla: IN (Sol Üst) → OUT</span>
         <span
           className={
             isShortFlashing
@@ -194,10 +194,10 @@ export function CircuitRotate({
           }
         >
           {isShortFlashing
-            ? "Open Circuit!"
+            ? "Açık Devre!"
             : isCircuitComplete
-              ? "Ready To Pulse"
-              : "Click Tiles To Rotate"}
+              ? "Akım Vermeye Hazır"
+              : "Döndürmek İçin Tıkla"}
         </span>
       </div>
 
@@ -279,7 +279,7 @@ export function CircuitRotate({
           type="button"
         >
           <Zap className="mb-1 h-4 w-4" />
-          <span>Pulse</span>
+          <span>Akım Ver</span>
         </button>
       </motion.div>
     </div>

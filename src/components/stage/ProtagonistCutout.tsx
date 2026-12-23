@@ -45,7 +45,7 @@ export function ProtagonistCutout({
     >
       {/* Inline vector cutout; viewBox defines a crisp character coordinate space scaling cleanly at any stage height. */}
       <svg
-        aria-label="Presenter holding takt on stage"
+        aria-label="Sahnede takt tutan sunucu"
         className="h-full max-w-full w-auto overflow-visible"
         viewBox="0 0 220 340"
       >

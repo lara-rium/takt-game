@@ -1,52 +1,92 @@
-// Tactile lucide icons reinforce crowd mood and escalating security alerts on the inline left title badge.
-import { AlertTriangle, Eye, ShieldAlert, Smile } from "lucide-react";
-// Motion animates subtle overload tremors, bar fill transitions, and the critical red wash.
+// Tactile lucide icons reinforce crowd mood and escalating security alerts on the left engraved console plaque.
+import { AlertTriangle, Eye, Flame, ShieldAlert, Smile } from "lucide-react";
+// Motion animates subtle overload tremors and the critical red beacon wash.
 import { AnimatePresence, motion } from "motion/react";
-// Snapshot type links the compact bottom gauge directly to the suspicion engine.
+// Snapshot type links the physical bottom VU-meter console directly to the suspicion engine.
 import type { SuspicionSnapshot } from "../hooks/useSuspicionEngine";
 
-// Props contract for the compact audience suspicion meter docked to the bottom-left corner of the game stage.
+// Props contract for the physical audience suspicion VU-meter console docked to the bottom-left corner of the game stage.
 export interface AudienceMeterProps {
-  // Displays a paused badge when suspicion growth is temporarily frozen for minigame testing.
+  // Displays a paused status on the console plaque when suspicion growth is temporarily frozen for minigame testing.
   isPaused?: boolean;
   // Live suspicion and mood values from useSuspicionEngine; the 100% overload buffer stays hidden inside the engine.
   snapshot: SuspicionSnapshot;
 }
 
-// Compact single-row bottom-left audience suspicion gauge with the title badge repositioned inline beside the track.
+// Total number of discrete physical LED bars mounted inside the recessed glass VU-meter channel.
+const LED_SEGMENT_COUNT = 28;
+// Pre-allocated index list avoids re-creating the 28-element array on every 60fps suspicion update.
+const LED_SEGMENT_INDICES = Array.from(
+  { length: LED_SEGMENT_COUNT },
+  (_, segmentIndex) => segmentIndex,
+);
+
+// Returns the lit LED color and phosphor bloom class for each fixed physical segment along the VU bar (emerald -> amber -> crimson).
+function getLitSegmentClassName(segmentIndex: number, isOverloaded: boolean) {
+  if (isOverloaded) {
+    return "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.95)]";
+  }
+  const normalizedPosition = segmentIndex / (LED_SEGMENT_COUNT - 1);
+  if (normalizedPosition >= 0.72) {
+    return "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]";
+  }
+  if (normalizedPosition >= 0.42) {
+    return "bg-amber-400 shadow-[0_0_7px_rgba(251,191,36,0.8)]";
+  }
+  return "bg-emerald-400 shadow-[0_0_7px_rgba(52,211,153,0.8)]";
+}
+
+// Skeuomorphic stage-manager VU-meter console docked bottom-left with a glowing dome beacon lamp, glass LED bar graph, and riveted heat gauge.
 export function AudienceMeter({
   isPaused = false,
   snapshot,
 }: AudienceMeterProps) {
-  const { audienceMood, suspicion } = snapshot;
+  const { audienceMood, difficultyMultiplier, suspicion } = snapshot;
 
   // True once suspicion hits 100% while the engine's hidden mercy buffer counts down toward game over.
   const isOverloaded = suspicion >= 100;
+  // Number of discrete LED bars currently illuminated inside the recessed glass VU track.
+  const litSegmentCount = Math.round((suspicion / 100) * LED_SEGMENT_COUNT);
 
-  // Color the main fill bar smoothly according to suspicion tier and overload state.
-  const barFillClassName = isOverloaded
-    ? "bg-gradient-to-r from-rose-600 via-red-500 to-amber-400"
-    : suspicion >= 65
-      ? "bg-gradient-to-r from-amber-500 via-rose-500 to-red-500"
-      : suspicion >= 30
-        ? "bg-gradient-to-r from-emerald-400 via-amber-400 to-orange-500"
-        : "bg-gradient-to-r from-emerald-400 to-cyan-400";
+  // Color-codes the right-side riveted heat multiplier diode as breaches escalate heat from calm (<1x) to critical (2.5x+).
+  const heatLedClassName =
+    difficultyMultiplier >= 2.5
+      ? "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.95)]"
+      : difficultyMultiplier >= 1
+        ? "bg-amber-400 shadow-[0_0_7px_rgba(251,191,36,0.9)]"
+        : "bg-emerald-400 shadow-[0_0_7px_rgba(52,211,153,0.9)]";
+
+  const heatTextClassName =
+    difficultyMultiplier >= 2.5
+      ? "text-rose-300"
+      : difficultyMultiplier >= 1
+        ? "text-amber-200"
+        : "text-emerald-300";
+
+  // Dome warning beacon lens color matching live crowd mood and overload state.
+  const beaconClassName = isOverloaded
+    ? "animate-pulse bg-radial from-rose-200 via-red-500 to-rose-900 shadow-[0_0_16px_3px_rgba(239,68,68,0.95)]"
+    : audienceMood === "suspicious"
+      ? "animate-pulse bg-radial from-rose-200 via-rose-500 to-rose-950 shadow-[0_0_12px_2px_rgba(244,63,94,0.8)]"
+      : audienceMood === "bored"
+        ? "bg-radial from-amber-100 via-amber-400 to-amber-900 shadow-[0_0_10px_rgba(251,191,36,0.75)]"
+        : "bg-radial from-emerald-100 via-emerald-400 to-emerald-900 shadow-[0_0_10px_rgba(52,211,153,0.75)]";
 
   return (
-    // Spans the full bottom-left width right up to TaktWindow (440px + 20px right margin + 16px gap = 476px) while staying slim vertically.
+    // Spans the bottom-left width cleanly up to the 446px TaktWindow (446px + 20px right margin + 16px gap = 482px).
     <footer
-      aria-label="Audience suspicion meter"
-      className="pointer-events-none fixed right-5 bottom-5 left-5 z-40 select-none md:right-[476px]"
+      aria-label="İzleyici şüphe göstergesi"
+      className="pointer-events-none fixed right-5 bottom-5 left-5 z-40 select-none md:right-[482px]"
     >
-      {/* Slim single-row HUD card stays composed during regular mistakes and only adds a gentle tremor at 100% overload. */}
+      {/* Bolted brushed-gunmetal instrument housing with corner rivets and subtle shake only at 100% overload. */}
       <motion.div
         animate={isOverloaded ? { x: [0, -2, 2, -1, 0] } : { x: 0 }}
-        className={`relative w-full overflow-hidden rounded-xl border-2 bg-zinc-950/95 px-3 py-2 shadow-[5px_5px_0px_rgba(0,0,0,0.9)] transition-colors duration-200 ${
+        className={`hw-console relative w-full overflow-hidden rounded-2xl border-[3px] px-3.5 py-2.5 transition-colors duration-200 ${
           isOverloaded
-            ? "border-red-400/80 ring-1 ring-red-500/40"
+            ? "border-rose-400 ring-2 ring-red-500/45"
             : audienceMood === "suspicious"
-              ? "border-amber-400/50"
-              : "border-zinc-700"
+              ? "border-amber-400/70"
+              : "border-[#0b0e14]"
         }`}
         transition={
           isOverloaded
@@ -54,71 +94,122 @@ export function AudienceMeter({
             : { duration: 0.18 }
         }
       >
-        {/* Soft crimson wash appears only at critical 100% overload so regular errors stay understated. */}
+        {/* Four tiny corner rivets visually bolting the faceplate onto the stage desk. */}
+        <span
+          aria-hidden="true"
+          className="hw-screw pointer-events-none absolute top-1.5 left-1.5 h-2 w-2 rounded-full border border-black/80"
+        />
+        <span
+          aria-hidden="true"
+          className="hw-screw pointer-events-none absolute top-1.5 right-1.5 h-2 w-2 rounded-full border border-black/80"
+        />
+        <span
+          aria-hidden="true"
+          className="hw-screw pointer-events-none absolute bottom-1.5 left-1.5 h-2 w-2 rounded-full border border-black/80"
+        />
+        <span
+          aria-hidden="true"
+          className="hw-screw pointer-events-none absolute right-1.5 bottom-1.5 h-2 w-2 rounded-full border border-black/80"
+        />
+
+        {/* Soft crimson siren wash pulses across the console only during critical 100% overload. */}
         <AnimatePresence>
           {isOverloaded && (
             <motion.div
-              animate={{ opacity: [0.08, 0.18, 0.08] }}
-              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-rose-600/35 via-transparent to-red-600/35"
+              animate={{ opacity: [0.12, 0.28, 0.12] }}
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-rose-600/45 via-transparent to-red-600/45"
               exit={{ opacity: 0 }}
               initial={{ opacity: 0 }}
-              transition={{ duration: 0.5, repeat: Infinity }}
+              transition={{ duration: 0.45, repeat: Infinity }}
             />
           )}
         </AnimatePresence>
 
-        {/* Single-row flex strip pairs the repositioned left title badge directly inline with the slimmer gauge track. */}
-        <div className="relative flex items-center gap-2.5">
-          {/* Repositioned title pill sits flush to the left of the bar instead of occupying a separate header row above it. */}
-          <span
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase ${
-              isOverloaded
-                ? "border-red-400/80 bg-red-500/20 text-red-200"
-                : audienceMood === "suspicious"
-                  ? "border-rose-400/70 bg-rose-500/15 text-rose-200"
-                  : audienceMood === "bored"
-                    ? "border-amber-400/60 bg-amber-400/15 text-amber-200"
-                    : "border-emerald-400/60 bg-emerald-400/15 text-emerald-200"
-            }`}
-          >
-            {isOverloaded ? (
-              <ShieldAlert className="h-3 w-3 animate-pulse" />
-            ) : audienceMood === "suspicious" ? (
-              <AlertTriangle className="h-3 w-3" />
-            ) : audienceMood === "bored" ? (
-              <Eye className="h-3 w-3" />
-            ) : (
-              <Smile className="h-3 w-3" />
-            )}
-            <span>
-              {isOverloaded
-                ? "Cover Blown"
-                : isPaused
-                  ? "Suspicion Paused"
-                  : "Audience Suspicion"}
+        {/* Single-row physical gauge layout: dome beacon + nameplate | recessed 28-LED glass VU bar | riveted heat dial. */}
+        <div className="relative flex items-center gap-3 px-1">
+          {/* Left physical warning dome lamp mounted in a machined collar beside the engraved console label. */}
+          <div className="flex shrink-0 items-center gap-2 rounded-xl border border-black/80 bg-[#0d1119] px-2.5 py-1.5 shadow-[inset_0_2px_4px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.12)]">
+            <span className="relative flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 border-black/90 bg-black/70">
+              <span className={`h-3 w-3 rounded-full ${beaconClassName}`} />
+              {/* Crisp curved glass specular gleam on the dome lamp. */}
+              <span className="absolute top-[2px] left-[3px] h-1 w-1 rounded-full bg-white/85" />
             </span>
-          </span>
 
-          {/* Slim suspicion gauge track fills the remaining horizontal space of the shrunk bottom-left pill. */}
-          <div className="relative h-3.5 flex-1 overflow-hidden rounded-full border-2 border-zinc-800 bg-zinc-900 shadow-inner">
-            {/* Dynamic suspicion fill bar smoothly tracks suspicion rises and accurate-typing recovery. */}
-            <motion.div
-              animate={{ width: `${suspicion}%` }}
-              className={`relative h-full rounded-full ${barFillClassName}`}
-              transition={{ duration: 0.08, ease: "linear" }}
+            <span
+              className={`flex items-center gap-1 font-hardware text-[11px] font-bold tracking-wider uppercase ${
+                isOverloaded
+                  ? "text-rose-300"
+                  : audienceMood === "suspicious"
+                    ? "text-rose-200"
+                    : audienceMood === "bored"
+                      ? "text-amber-200"
+                      : "text-emerald-200"
+              }`}
             >
-              {/* Subtle leading edge highlight keeps the fill boundary crisp without flashing aggressively. */}
-              {suspicion > 1 && (
-                <span className="absolute top-0 right-0 bottom-0 w-1 bg-white/30" />
+              {isOverloaded ? (
+                <ShieldAlert className="h-3.5 w-3.5 animate-pulse" />
+              ) : audienceMood === "suspicious" ? (
+                <AlertTriangle className="h-3.5 w-3.5" />
+              ) : audienceMood === "bored" ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <Smile className="h-3.5 w-3.5" />
               )}
-            </motion.div>
+              <span>
+                {isOverloaded
+                  ? "Kimlik Deşifre"
+                  : isPaused
+                    ? "Şüphe Duraklatıldı"
+                    : "İzleyici Şüphesi"}
+              </span>
+            </span>
+          </div>
 
-            {/* Subtle quarter-mark notches give visual scale without cluttering the slim track. */}
-            <div className="pointer-events-none absolute inset-0 flex justify-evenly">
-              <span className="h-full w-px bg-zinc-950/60" />
-              <span className="h-full w-px bg-zinc-950/60" />
-              <span className="h-full w-px bg-zinc-950/60" />
+          {/* Center recessed glass VU-meter housing 28 discrete phosphor LED bars plus etched calibration markings. */}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="hw-screen relative flex h-5 items-center gap-[3px] overflow-hidden rounded-lg px-1.5 py-1">
+              {/* Curved acrylic glass glare sweeping across the LED bar window. */}
+              <div
+                aria-hidden="true"
+                className="hw-glass-glare pointer-events-none absolute inset-0 z-10"
+              />
+              {LED_SEGMENT_INDICES.map((segmentIndex) => {
+                const isLit = segmentIndex < litSegmentCount;
+                return (
+                  <span
+                    className={`h-full flex-1 rounded-[2px] transition-colors duration-75 ${
+                      isLit
+                        ? getLitSegmentClassName(segmentIndex, isOverloaded)
+                        : "bg-[#1a202d] shadow-[inset_0_1px_1px_rgba(0,0,0,0.85)]"
+                    }`}
+                    key={segmentIndex}
+                  />
+                );
+              })}
             </div>
+
+            {/* Subtle etched studio VU calibration markings along the gunmetal rim beneath the glass. */}
+            <div
+              aria-hidden="true"
+              className="flex items-center justify-between px-1 font-hardware text-[8px] font-bold tracking-widest text-zinc-400/80"
+            >
+              <span>00</span>
+              <span>25</span>
+              <span>50</span>
+              <span>75</span>
+              <span className={isOverloaded ? "text-rose-400" : "text-rose-400/80"}>
+                MAX
+              </span>
+            </div>
+          </div>
+
+          {/* Right riveted metallic multiplier readout displaying live breach-driven heat speed. */}
+          <div className="flex shrink-0 items-center gap-1.5 rounded-xl border border-black/80 bg-[#0d1119] px-2.5 py-1.5 font-hardware text-[11px] font-bold tracking-wider tabular-nums uppercase shadow-[inset_0_2px_4px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.12)]">
+            <span className={`h-2 w-2 rounded-full ${heatLedClassName}`} />
+            <Flame className={`h-3.5 w-3.5 ${heatTextClassName}`} />
+            <span className={heatTextClassName}>
+              {difficultyMultiplier.toFixed(1)}x Gerilim
+            </span>
           </div>
         </div>
       </motion.div>

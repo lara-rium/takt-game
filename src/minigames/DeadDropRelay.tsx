@@ -155,7 +155,7 @@ export function DeadDropRelay({
         <span className="flex items-center gap-1 text-cyan-300">
           <Server className="h-3 w-3" />
           <span>
-            {isTunnelOpen ? "Press Shown Arrow Key!" : "Click Active Proxy"}
+            {isTunnelOpen ? "Gösterilen Ok Tuşuna Bas!" : "Aktif Proxy'ye Tıkla"}
           </span>
         </span>
         <span
@@ -163,7 +163,7 @@ export function DeadDropRelay({
             hasErrorFlash ? "font-bold text-rose-400" : "text-zinc-400"
           }
         >
-          {hasErrorFlash ? "Route Dropped!" : `Hop ${hopCount} / ${TOTAL_HOPS}`}
+          {hasErrorFlash ? "Rota Koptu!" : `Adım ${hopCount} / ${TOTAL_HOPS}`}
         </span>
       </div>
 
@@ -196,7 +196,7 @@ export function DeadDropRelay({
               {isTarget ? (
                 <ActiveArrowIcon className="h-5 w-5 stroke-[2.5]" />
               ) : (
-                <span className="text-[10px] text-zinc-600">IDLE</span>
+                <span className="text-[10px] text-zinc-600">BOŞTA</span>
               )}
             </button>
           );
@@ -205,9 +205,9 @@ export function DeadDropRelay({
 
       {/* Bottom control summary for the hybrid click + arrow flow. */}
       <div className="flex items-center justify-between text-[10px] text-zinc-400">
-        <span>1. Click cyan node · 2. Press arrow</span>
+        <span>1. Mavi düğüme tıkla · 2. Oka bas</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-amber-300">
-          CLICK + ARROWS
+          TIKLA + OKLAR
         </span>
       </div>
     </div>

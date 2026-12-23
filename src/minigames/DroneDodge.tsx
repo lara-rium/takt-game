@@ -153,12 +153,12 @@ export function DroneDodge({ onFail, onProgress, onSuccess }: MinigameProps) {
           <Radar className="h-3 w-3" />
           <span>
             {isEscorting
-              ? "Glide To Vault Exit!"
-              : "Click Entry, Dodge Red Lasers"}
+              ? "Kasa Çıkışına Süzül!"
+              : "Başlat'a Tıkla, Lazerlerden Kaç"}
           </span>
         </span>
         <span className={isTripped ? "font-bold text-rose-400" : "text-zinc-400"}>
-          {isTripped ? "Scanner Tripped!" : isEscorting ? "Live" : "Standby"}
+          {isTripped ? "Tarayıcı Yakaladı!" : isEscorting ? "Aktif" : "Hazır"}
         </span>
       </div>
 
@@ -187,13 +187,13 @@ export function DroneDodge({ onFail, onProgress, onSuccess }: MinigameProps) {
           onClick={handleArmEntry}
           type="button"
         >
-          <span>{isEscorting ? "LIVE" : "START"}</span>
+          <span>{isEscorting ? "AKTİF" : "BAŞLAT"}</span>
         </button>
 
         {/* Right VAULT extraction goal strip. */}
         <div className="pointer-events-none absolute top-2 right-2 bottom-2 flex w-14 flex-col items-center justify-center rounded-lg border border-emerald-400/60 bg-emerald-400/15 text-[9px] font-bold tracking-wider text-emerald-300 uppercase">
           <Flag className="mb-0.5 h-3.5 w-3.5" />
-          <span>VAULT</span>
+          <span>KASA</span>
         </div>
 
         {/* Two oscillating red IDS scanner lasers blocking the corridor. */}

@@ -36,18 +36,16 @@ export interface MinigameProps {
   onSuccess: () => void;
 }
 
-// Speech-synced laser pointer prompt targeting a spot on the presentation slide; another agent can swap in real speech offsets and slide targets later.
+// Speech-synced laser pointer prompt targeting a real data-pointer-target region on the active presentation slide.
 export interface SlidePointerCue {
-  // Character index in speechText where the cue window closes; typing past this index without completing the cue spikes suspicion.
+  // Character index in speechText where the cue window closes; typing past this index without hovering misses the cue.
   endCharIndex: number;
   // Stable unique identifier used to track resolved cues and key animated target elements.
   id: string;
-  // Placeholder text rendered on the slide target; another agent will replace or bind this to real slide content.
+  // Short human-readable description of the slide element being pointed at.
   label: string;
-  // Character index in speechText where this laser pointer cue appears on the slide.
+  // Character index in speechText where this laser pointer cue activates on the slide.
   startCharIndex: number;
-  // Horizontal target center as a 0-to-100 percentage of slide width so alignment scales across viewport sizes.
-  xPercent: number;
-  // Vertical target center as a 0-to-100 percentage of slide height so alignment scales across viewport sizes.
-  yPercent: number;
+  // Matches the data-pointer-target attribute on the real slide DOM/SVG element so highlights and hit-testing track layout automatically.
+  targetId: string;
 }

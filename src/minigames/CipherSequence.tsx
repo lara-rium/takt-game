@@ -138,14 +138,14 @@ export function CipherSequence({
       {/* Handshake burst counter and live drop status indicator. */}
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-cyan-300">
-          Handshake {Math.min(roundIndex + 1, TOTAL_ROUNDS)} / {TOTAL_ROUNDS}
+          El Sıkışma {Math.min(roundIndex + 1, TOTAL_ROUNDS)} / {TOTAL_ROUNDS}
         </span>
         <span
           className={
             hasErrorFlash ? "font-bold text-rose-400" : "text-zinc-400"
           }
         >
-          {hasErrorFlash ? "Handshake Dropped!" : "Vector Sync Ready"}
+          {hasErrorFlash ? "El Sıkışma Koptu!" : "Vektör Senkronu Hazır"}
         </span>
       </div>
 
@@ -182,9 +182,9 @@ export function CipherSequence({
 
       {/* Compact key-binding legend below the arrow row. */}
       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Punch in the override vector.</span>
+        <span>Aşım yön dizisini gir.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-          ARROWS / WASD
+          OKLAR / WASD
         </span>
       </div>
     </div>

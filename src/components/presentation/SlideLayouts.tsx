@@ -108,8 +108,11 @@ export function BarChartSlideBody({
 }) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3">
-      {/* Left 8-column chart panel with faint horizontal gridlines and a dashed stretch-target benchmark. */}
-      <div className="col-span-8 flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-3 shadow-[3px_3px_0_#1b1726]">
+      {/* Left 8-column chart panel tagged so cues referring to the overall bar trend can anchor to the full graph. */}
+      <div
+        className="col-span-8 flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-3 shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="chart-panel"
+      >
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[11px] font-extrabold tracking-wider text-[#524c63] uppercase lg:text-xs">
             {slide.chartLabel}
@@ -141,10 +144,11 @@ export function BarChartSlideBody({
             </span>
           </div>
 
-          {/* Individual bar columns printing explicit value labels right on top of every bar. */}
+          {/* Individual bar columns tagged by index so cues citing a specific period or bar can highlight it directly. */}
           {slide.bars.map((barEntry, barIndex) => (
             <div
               className="relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+              data-pointer-target={`bar-${barIndex}`}
               key={barEntry.label}
             >
               <div className="flex w-full flex-1 flex-col items-center justify-end">
@@ -184,6 +188,7 @@ export function BarChartSlideBody({
         {slide.callouts.map((calloutItem, calloutIndex) => (
           <div
             className="flex flex-1 flex-col justify-between rounded-lg border-2 border-[#1b1726] p-3 shadow-[3px_3px_0_#1b1726]"
+            data-pointer-target={`callout-${calloutIndex}`}
             key={calloutItem.heading}
             style={{
               backgroundColor:
@@ -221,9 +226,10 @@ export function BigStatSlideBody({
 }) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3">
-      {/* Left 5-column dark accent card anchoring the giant executive hero number. */}
+      {/* Left 5-column dark accent card tagged so cues quoting the headline stat lock onto the hero card. */}
       <div
         className="col-span-5 flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] p-4 text-[#faf7ef] shadow-[4px_4px_0_#1b1726]"
+        data-pointer-target="hero-stat"
         style={{ backgroundColor: palette.accent }}
       >
         <div className="flex items-center justify-between gap-2">
@@ -247,20 +253,27 @@ export function BigStatSlideBody({
         </p>
       </div>
 
-      {/* Right 7-column breakdown card showing four progress meters explaining the hero figure. */}
-      <div className="col-span-7 flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-3.5 shadow-[3px_3px_0_#1b1726]">
+      {/* Right 7-column breakdown card tagged both as a panel and per row for fine-grained laser cues. */}
+      <div
+        className="col-span-7 flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-3.5 shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="breakdown-panel"
+      >
         <div className="flex items-center justify-between border-b-2 border-[#1b1726]/15 pb-1.5">
           <span className="text-[11px] font-black tracking-wider text-[#524c63] uppercase">
-            Component Breakdown
+            Bileşen Dağılımı
           </span>
           <span className="text-[10px] font-extrabold text-[#6b647d] uppercase">
-            Weighted Share
+            Ağırlıklı Pay
           </span>
         </div>
 
         <div className="mt-2 flex flex-1 flex-col justify-around gap-2">
           {slide.breakdown.map((breakdownRow, rowIndex) => (
-            <div className="flex flex-col gap-1" key={breakdownRow.label}>
+            <div
+              className="flex flex-col gap-1 rounded-md p-0.5"
+              data-pointer-target={`breakdown-${rowIndex}`}
+              key={breakdownRow.label}
+            >
               <div className="flex items-center justify-between gap-2 text-xs font-extrabold lg:text-sm">
                 <span className="truncate">{breakdownRow.label}</span>
                 <span className="shrink-0 font-black">{breakdownRow.value}</span>
@@ -293,8 +306,11 @@ export function ComparisonSlideBody({
 }) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
-      {/* Left blush-tinted column representing the outdated or deprioritized side. */}
-      <div className="flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-[#fcecef] p-3 shadow-[3px_3px_0_#1b1726]">
+      {/* Left blush-tinted column and each bullet tagged so cues can target either the full column or one specific claim. */}
+      <div
+        className="flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-[#fcecef] p-3 shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="left-column"
+      >
         <div className="flex items-center gap-2 border-b-2 border-[#1b1726]/20 pb-1.5">
           <XCircle className="h-4 w-4 shrink-0 text-[#9f1239]" />
           <h3 className="truncate text-xs font-black tracking-wide text-[#881337] uppercase lg:text-sm">
@@ -302,9 +318,10 @@ export function ComparisonSlideBody({
           </h3>
         </div>
         <ul className="my-2 flex flex-1 flex-col justify-between gap-1.5">
-          {slide.leftColumn.points.map((bulletPoint) => (
+          {slide.leftColumn.points.map((bulletPoint, pointIndex) => (
             <li
               className="flex flex-1 items-center rounded border-2 border-[#1b1726]/20 bg-white px-2.5 py-1 text-xs font-bold leading-tight lg:text-sm"
+              data-pointer-target={`left-point-${pointIndex}`}
               key={bulletPoint}
             >
               {bulletPoint}
@@ -316,9 +333,10 @@ export function ComparisonSlideBody({
         </p>
       </div>
 
-      {/* Right theme-tinted column selling the bold corporate transformation. */}
+      {/* Right theme-tinted column and bullets tagged so future-state talking points highlight the matching right-side area. */}
       <div
         className="flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] p-3 shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="right-column"
         style={{ backgroundColor: palette.accentSoft }}
       >
         <div className="flex items-center gap-2 border-b-2 border-[#1b1726]/20 pb-1.5">
@@ -334,9 +352,10 @@ export function ComparisonSlideBody({
           </h3>
         </div>
         <ul className="my-2 flex flex-1 flex-col justify-between gap-1.5">
-          {slide.rightColumn.points.map((bulletPoint) => (
+          {slide.rightColumn.points.map((bulletPoint, pointIndex) => (
             <li
               className="flex flex-1 items-center rounded border-2 border-[#1b1726]/20 bg-white px-2.5 py-1 text-xs font-bold leading-tight lg:text-sm"
+              data-pointer-target={`right-point-${pointIndex}`}
               key={bulletPoint}
             >
               {bulletPoint}
@@ -373,7 +392,7 @@ export function DataTableSlideBody({
         <span className="col-span-2 truncate">{slide.columns[1]}</span>
         <span className="col-span-2 truncate">{slide.columns[2]}</span>
         <span className="col-span-2 truncate">{slide.columns[3]}</span>
-        <span className="col-span-2 text-right">Status</span>
+        <span className="col-span-2 text-right">Durum</span>
       </div>
 
       {/* Evenly distributed body rows filling the full table height without empty bottom slack. */}
@@ -381,6 +400,7 @@ export function DataTableSlideBody({
         {slide.rows.map((tableRow, rowIndex) => (
           <div
             className="grid flex-1 grid-cols-12 items-center gap-2 px-3 text-xs font-bold lg:text-sm"
+            data-pointer-target={`row-${rowIndex}`}
             key={tableRow.cells[0]}
             style={{
               backgroundColor:
@@ -437,8 +457,11 @@ export function DonutChartSlideBody({
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3">
-      {/* Left 5-column SVG donut ring framed inside a crisp white Paper Mario chart card. */}
-      <div className="col-span-5 flex min-h-0 flex-col items-center justify-center rounded-lg border-2 border-[#1b1726] bg-white p-2 shadow-[3px_3px_0_#1b1726]">
+      {/* Left 5-column SVG donut ring tagged so cues quoting the center headline metric target the chart card. */}
+      <div
+        className="col-span-5 flex min-h-0 flex-col items-center justify-center rounded-lg border-2 border-[#1b1726] bg-white p-2 shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="donut-chart"
+      >
         <svg className="h-full max-h-56 w-full" viewBox="0 0 110 110">
           {/* Outer ink border framing the donut ring in classic Paper Mario style. */}
           <circle
@@ -490,7 +513,8 @@ export function DonutChartSlideBody({
             x="55"
             y="64"
           >
-            {slide.centerLabel.toUpperCase()}
+            {/* Locale-aware uppercase keeps Turkish dotted İ intact inside SVG text. */}
+            {slide.centerLabel.toLocaleUpperCase("tr-TR")}
           </text>
         </svg>
       </div>
@@ -498,9 +522,10 @@ export function DonutChartSlideBody({
       {/* Right 7-column legend stack paired with an executive callout strip at the bottom. */}
       <div className="col-span-7 flex min-h-0 flex-col justify-between gap-2">
         <div className="flex flex-1 flex-col justify-between gap-1.5">
-          {computedSegments.map((entry) => (
+          {computedSegments.map((entry, segmentIndex) => (
             <div
               className="flex flex-1 items-center justify-between gap-2 rounded-lg border-2 border-[#1b1726] bg-white px-3 py-1.5 shadow-[2px_2px_0_#1b1726]"
+              data-pointer-target={`segment-${segmentIndex}`}
               key={entry.segmentItem.label}
             >
               <div className="flex min-w-0 items-center gap-2">
@@ -524,9 +549,10 @@ export function DonutChartSlideBody({
           ))}
         </div>
 
-        {/* Highlighted note box filling the lower-right panel with deadpan commentary. */}
+        {/* Highlighted note box tagged so cues delivering the bottom-right punchline highlight it directly. */}
         <div
           className="rounded-lg border-2 border-[#1b1726] px-3 py-2 shadow-[2px_2px_0_#1b1726]"
+          data-pointer-target="donut-note"
           style={{ backgroundColor: palette.accentSoft }}
         >
           <span
@@ -564,6 +590,7 @@ export function FlywheelSlideBody({
       {slide.quadrants.map((quadrantItem, quadrantIndex) => (
         <div
           className="flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] p-3 shadow-[3px_3px_0_#1b1726]"
+          data-pointer-target={`quadrant-${quadrantIndex}`}
           key={quadrantItem.heading}
           style={{ backgroundColor: quadrantBackgrounds[quadrantIndex] }}
         >
@@ -582,7 +609,7 @@ export function FlywheelSlideBody({
             {quadrantItem.description}
           </p>
           <div className="flex items-center justify-between border-t border-[#1b1726]/15 pt-1 text-[10px] font-extrabold text-[#5a536e] uppercase">
-            <span>Owner</span>
+            <span>Sorumlu</span>
             <span className="rounded bg-white px-1.5 py-0.5 font-black text-[#1b1726]">
               {quadrantItem.owner}
             </span>
@@ -617,6 +644,7 @@ export function FunnelSlideBody({
       {slide.stages.map((funnelStage, stageIndex) => (
         <div
           className="grid flex-1 grid-cols-12 items-center gap-3"
+          data-pointer-target={`stage-${stageIndex}`}
           key={funnelStage.label}
         >
           {/* Centered tapering bar visualizing catastrophic corporate drop-off. */}
@@ -670,6 +698,7 @@ export function KpiGridSlideBody({
       {slide.metrics.map((metricItem, metricIndex) => (
         <div
           className="flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] p-2.5 shadow-[3px_3px_0_#1b1726]"
+          data-pointer-target={`kpi-${metricIndex}`}
           key={metricItem.label}
           style={{
             backgroundColor:
@@ -720,9 +749,10 @@ export function OrgChartSlideBody({
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-between">
-      {/* Top root executive node centered above the branch connectors. */}
+      {/* Top root executive node tagged so cues mentioning leadership sponsors anchor to the crown box. */}
       <div
         className="w-[56%] rounded-lg border-2 border-[#1b1726] p-2.5 text-center text-[#faf7ef] shadow-[4px_4px_0_#1b1726]"
+        data-pointer-target="org-root"
         style={{ backgroundColor: palette.accent }}
       >
         <span
@@ -758,6 +788,7 @@ export function OrgChartSlideBody({
         {slide.children.map((childNode, nodeIndex) => (
           <div
             className="flex flex-col justify-between rounded-lg border-2 border-[#1b1726] p-2.5 shadow-[3px_3px_0_#1b1726]"
+            data-pointer-target={`org-child-${nodeIndex}`}
             key={childNode.title}
             style={{
               backgroundColor:
@@ -804,14 +835,44 @@ export function QuadrantPlotSlideBody({
   slide: QuadrantPlotSlide;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col rounded-lg border-2 border-[#1b1726] bg-white p-2.5 shadow-[3px_3px_0_#1b1726]">
+    <div
+      className="flex min-h-0 flex-1 flex-col rounded-lg border-2 border-[#1b1726] bg-white p-2.5 shadow-[3px_3px_0_#1b1726]"
+      data-pointer-target="plot-area"
+    >
       <svg
         className="min-h-0 w-full flex-1"
         preserveAspectRatio="xMidYMid meet"
         viewBox="0 0 560 240"
       >
+        {/* Transparent SVG rects give the other three quadrants exact DOM bounding boxes for laser hit-testing. */}
+        <rect
+          data-pointer-target="quadrant-top-left"
+          fill="transparent"
+          height="98"
+          width="245"
+          x="50"
+          y="14"
+        />
+        <rect
+          data-pointer-target="quadrant-bottom-left"
+          fill="transparent"
+          height="98"
+          width="245"
+          x="50"
+          y="112"
+        />
+        <rect
+          data-pointer-target="quadrant-bottom-right"
+          fill="transparent"
+          height="98"
+          width="245"
+          x="295"
+          y="112"
+        />
+
         {/* Soft highlight tint in the top-right 'Leaders' quadrant where our company shamelessly sits. */}
         <rect
+          data-pointer-target="quadrant-top-right"
           fill={palette.accentSoft}
           height="98"
           width="245"
@@ -852,9 +913,9 @@ export function QuadrantPlotSlideBody({
           y2="112"
         />
 
-        {/* Four corner quadrant labels naming each fabricated competitive tier. */}
+        {/* Four corner quadrant labels naming each fabricated competitive tier; locale-aware uppercase preserves Turkish İ/I. */}
         <text fill="#6b647d" fontSize="9.5" fontWeight="900" x="58" y="29">
-          {slide.quadrantLabels.topLeft.toUpperCase()}
+          {slide.quadrantLabels.topLeft.toLocaleUpperCase("tr-TR")}
         </text>
         <text
           fill={palette.accent}
@@ -864,10 +925,10 @@ export function QuadrantPlotSlideBody({
           x="532"
           y="29"
         >
-          {slide.quadrantLabels.topRight.toUpperCase()}
+          {slide.quadrantLabels.topRight.toLocaleUpperCase("tr-TR")}
         </text>
         <text fill="#6b647d" fontSize="9.5" fontWeight="900" x="58" y="202">
-          {slide.quadrantLabels.bottomLeft.toUpperCase()}
+          {slide.quadrantLabels.bottomLeft.toLocaleUpperCase("tr-TR")}
         </text>
         <text
           fill="#6b647d"
@@ -877,7 +938,7 @@ export function QuadrantPlotSlideBody({
           x="532"
           y="202"
         >
-          {slide.quadrantLabels.bottomRight.toUpperCase()}
+          {slide.quadrantLabels.bottomRight.toLocaleUpperCase("tr-TR")}
         </text>
 
         {/* Plotted competitor dots plus our oversized gold star marker in the top-right corner. */}
@@ -957,9 +1018,10 @@ export function QuoteSlideBody({
 }) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3">
-      {/* Left 4-column dark sidebar packing speaker context bullets so there is zero empty air. */}
+      {/* Left 4-column dark sidebar tagged so cues introducing the speaker or offsite context target this dossier. */}
       <div
         className="col-span-4 flex min-h-0 flex-col justify-between rounded-lg border-2 border-[#1b1726] p-3.5 text-[#faf7ef] shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="speaker-dossier"
         style={{ backgroundColor: palette.accent }}
       >
         <div>
@@ -986,8 +1048,11 @@ export function QuoteSlideBody({
         </ul>
       </div>
 
-      {/* Right 8-column quotation canvas centered with bold typography and a bright quote badge. */}
-      <div className="col-span-8 flex min-h-0 flex-col justify-center rounded-lg border-2 border-[#1b1726] bg-white px-5 py-4 shadow-[4px_4px_0_#1b1726]">
+      {/* Right 8-column quotation canvas tagged so cues echoing the pull quote highlight the quote card. */}
+      <div
+        className="col-span-8 flex min-h-0 flex-col justify-center rounded-lg border-2 border-[#1b1726] bg-white px-5 py-4 shadow-[4px_4px_0_#1b1726]"
+        data-pointer-target="quote-canvas"
+      >
         <span
           className="mb-3 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#1b1726] text-[#1b1726] shadow-[2px_2px_0_#1b1726]"
           style={{ backgroundColor: palette.highlight }}
@@ -1018,7 +1083,10 @@ export function RoadmapSlideBody({
     <div className="flex min-h-0 flex-1 items-stretch gap-1.5">
       {slide.steps.map((roadmapStep, stepIndex) => (
         <Fragment key={roadmapStep.phase}>
-          <div className="flex min-w-0 flex-1 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-2.5 shadow-[3px_3px_0_#1b1726]">
+          <div
+            className="flex min-w-0 flex-1 flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-2.5 shadow-[3px_3px_0_#1b1726]"
+            data-pointer-target={`step-${stepIndex}`}
+          >
             <div>
               <div className="flex items-center justify-between gap-1">
                 <span
@@ -1118,7 +1186,7 @@ export function TitleSlideCanvas({
           {slide.kicker}
         </span>
 
-        <div>
+        <div data-pointer-target="title-headline">
           <h2 className="text-xl font-black leading-tight tracking-tight lg:text-3xl">
             {slide.title}
           </h2>
@@ -1127,11 +1195,12 @@ export function TitleSlideCanvas({
           </p>
         </div>
 
-        {/* Three horizontal agenda/meta chips filling the lower cover band cleanly. */}
+        {/* Three horizontal agenda/meta chips tagged by index so cover cues can target individual chips. */}
         <div className="flex flex-wrap items-center justify-center gap-2">
-          {slide.highlights.map((highlightChip) => (
+          {slide.highlights.map((highlightChip, highlightIndex) => (
             <span
               className="rounded-md border-2 border-[#1b1726] bg-white px-2.5 py-1 text-[10px] font-black uppercase shadow-[2px_2px_0_#1b1726] lg:text-xs"
+              data-pointer-target={`highlight-${highlightIndex}`}
               key={highlightChip}
             >
               {highlightChip}
@@ -1141,14 +1210,18 @@ export function TitleSlideCanvas({
 
         <span
           className="rounded border-2 border-[#1b1726] px-3 py-0.5 text-[10px] font-black tracking-wider uppercase shadow-[2px_2px_0_#1b1726]"
+          data-pointer-target="title-tag"
           style={{ backgroundColor: palette.highlight }}
         >
           {slide.tag}
         </span>
       </div>
 
-      {/* Bottom attribution bar grounding the cover or section divider slide. */}
-      <div className="flex items-center justify-between text-[10px] font-extrabold tracking-widest text-white/85 uppercase">
+      {/* Bottom attribution bar tagged so section-divider footers can be targeted when referenced in speech. */}
+      <div
+        className="flex items-center justify-between text-[10px] font-extrabold tracking-widest text-white/85 uppercase"
+        data-pointer-target="title-footer"
+      >
         <span>{slide.presenterLine}</span>
         <span>{slide.bottomLine}</span>
       </div>
@@ -1172,8 +1245,11 @@ export function VennSlideBody({
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3">
-      {/* Left 6-column SVG Venn diagram with translucent overlapping circles and a gold sweet-spot pill. */}
-      <div className="col-span-6 flex min-h-0 items-center justify-center rounded-lg border-2 border-[#1b1726] bg-white p-2 shadow-[3px_3px_0_#1b1726]">
+      {/* Left 6-column SVG Venn diagram tagged so cues about the sweet-spot overlap can highlight the diagram. */}
+      <div
+        className="col-span-6 flex min-h-0 items-center justify-center rounded-lg border-2 border-[#1b1726] bg-white p-2 shadow-[3px_3px_0_#1b1726]"
+        data-pointer-target="venn-diagram"
+      >
         <svg className="h-full max-h-60 w-full" viewBox="0 0 290 220">
           {slide.circles.map((circleEntry, circleIndex) => {
             const position = circlePositions[circleIndex];
@@ -1198,7 +1274,7 @@ export function VennSlideBody({
                   x={position.labelX}
                   y={position.labelY}
                 >
-                  {circleEntry.label.toUpperCase()}
+                  {circleEntry.label.toLocaleUpperCase("tr-TR")}
                 </text>
               </g>
             );
@@ -1233,6 +1309,7 @@ export function VennSlideBody({
         {slide.circles.map((circleEntry, circleIndex) => (
           <div
             className="flex flex-1 flex-col justify-center rounded-lg border-2 border-[#1b1726] bg-white p-3 shadow-[3px_3px_0_#1b1726]"
+            data-pointer-target={`circle-${circleIndex}`}
             key={circleEntry.label}
           >
             <div className="flex items-center gap-2">

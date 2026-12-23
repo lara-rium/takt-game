@@ -89,14 +89,14 @@ export function PortThrottle({
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="flex items-center gap-1 text-cyan-300">
           <Gauge className="h-3.5 w-3.5" />
-          <span>{isValveOpen ? "Valve Open · Tap Space!" : "Hold Valve With Mouse"}</span>
+          <span>{isValveOpen ? "Vana Açık · Space'e Bas!" : "Vanayı Fareyle Basılı Tut"}</span>
         </span>
         <span
           className={
             hasErrorFlash ? "font-bold text-rose-400" : "text-zinc-400"
           }
         >
-          {hasErrorFlash ? "Valve Closed!" : `${pumpedCount} / ${TOTAL_PUMPS} Packets`}
+          {hasErrorFlash ? "Vana Kapalı!" : `${pumpedCount} / ${TOTAL_PUMPS} Paket`}
         </span>
       </div>
 
@@ -115,9 +115,9 @@ export function PortThrottle({
           onMouseDown={() => setIsValveOpen(true)}
           type="button"
         >
-          <span>{isValveOpen ? "VALVE OPEN" : "HOLD VALVE"}</span>
+          <span>{isValveOpen ? "VANA AÇIK" : "VANAYI TUT"}</span>
           <span className="mt-0.5 text-[9px] font-semibold opacity-80">
-            Mouse Down
+            Basılı Tut
           </span>
         </button>
 
@@ -144,9 +144,9 @@ export function PortThrottle({
 
       {/* Bottom control summary for split-hand mouse-hold plus Space-tap. */}
       <div className="flex items-center justify-between text-[10px] text-zinc-400">
-        <span>Keep mouse held while pumping.</span>
+        <span>Pompalarken fareyi basılı tut.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-amber-300">
-          HOLD + SPACE
+          BASILI TUT + SPACE
         </span>
       </div>
     </div>

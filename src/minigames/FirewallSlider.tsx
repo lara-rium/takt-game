@@ -151,10 +151,10 @@ export function FirewallSlider({
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="flex items-center gap-1 text-cyan-300">
           <Crosshair className="h-3 w-3" />
-          <span>Click Gaps On Center Beam</span>
+          <span>Boşluklar Ortadayken Tıkla</span>
         </span>
         <span className="text-zinc-400">
-          {lanes.filter((lane) => lane.isLocked).length} / {LANE_COUNT} Open
+          {lanes.filter((lane) => lane.isLocked).length} / {LANE_COUNT} Açık
         </span>
       </div>
 

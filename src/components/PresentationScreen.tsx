@@ -74,11 +74,11 @@ export interface PresentationScreenProps {
   slides?: PresentationSlide[];
 }
 
-// Formats a zero-based slide number and deck size into a two-digit counter (e.g. "Slide 04 / 50").
+// Formats a zero-based slide number and deck size into a two-digit Turkish counter (e.g. "Slayt 04 / 50").
 function formatSlideCounter(slideIndex: number, totalSlides: number) {
   const currentNumber = String(slideIndex + 1).padStart(2, "0");
   const totalNumber = String(totalSlides).padStart(2, "0");
-  return `Slide ${currentNumber} / ${totalNumber}`;
+  return `Slayt ${currentNumber} / ${totalNumber}`;
 }
 
 // Picks a distinct lucide-react header badge icon per slide layout so consecutive slides feel visually varied.
@@ -179,6 +179,8 @@ export function PresentationScreen({
         <motion.div
           animate={{ opacity: 1, scale: 1, y: 0 }}
           className="h-full w-full"
+          // Tags the active slide DOM subtree so SlideLaserOverlay only queries targets on the incoming slide during transitions.
+          data-slide-index={slideIndex}
           exit={{ opacity: 0, scale: 0.985, y: -6 }}
           initial={{ opacity: 0, scale: 0.985, y: 8 }}
           key={slideIndex}
@@ -226,21 +228,24 @@ export function PresentationScreen({
                 {renderContentSlideBody(currentSlide, palette)}
               </div>
 
-              {/* Dense McKinsey-style executive "So What" takeaway bar eliminating bottom whitespace. */}
-              <footer className="flex items-center justify-between gap-3 rounded-md border-2 border-[#1b1726] bg-white px-2.5 py-1.5 shadow-[2px_2px_0_#1b1726]">
+              {/* Dense McKinsey-style executive "So What" takeaway bar tagged so cues quoting the punchline highlight the footer. */}
+              <footer
+                className="flex items-center justify-between gap-3 rounded-md border-2 border-[#1b1726] bg-white px-2.5 py-1.5 shadow-[2px_2px_0_#1b1726]"
+                data-pointer-target="bottom-line"
+              >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
                     className="shrink-0 rounded border border-[#1b1726] px-1.5 py-0.5 text-[9px] font-black tracking-wider text-[#faf7ef] uppercase"
                     style={{ backgroundColor: palette.accent }}
                   >
-                    So What
+                    Özetle
                   </span>
                   <p className="truncate text-[11px] font-extrabold text-[#1b1726] lg:text-xs">
                     {currentSlide.bottomLine}
                   </p>
                 </div>
                 <span className="hidden shrink-0 text-[9px] font-black tracking-widest text-[#6b647d] uppercase sm:inline">
-                  Apex Trust // Confidential
+                  Apex Trust // Gizli
                 </span>
               </footer>
             </div>
@@ -248,7 +253,7 @@ export function PresentationScreen({
         </motion.div>
       </AnimatePresence>
 
-      {/* Slide-scoped red laser pointer cursor and hold-then-release dummy text target layer. */}
+      {/* Slide-scoped red laser pointer cursor and DOM-anchored hold-then-release target highlight layer. */}
       <SlideLaserOverlay
         activeCue={activePointerCue}
         cueMode={pointerCueMode}
@@ -257,6 +262,7 @@ export function PresentationScreen({
         lastResolution={lastPointerResolution}
         onHoverChange={onLaserHoverChange}
         onViolationChange={onPointerViolationChange}
+        slideIndex={slideIndex}
       />
 
       {/* Optional accidental hack-leak glitch overlay ready to trigger on failed hack steps or stalls. */}

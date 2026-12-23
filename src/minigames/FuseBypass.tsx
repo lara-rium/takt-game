@@ -114,8 +114,8 @@ export function FuseBypass({
           <Zap className="h-3.5 w-3.5" />
           <span>
             {isFusePulled
-              ? `Press Key [${activeFuseIndex + 1}] To Jumper!`
-              : "Click Sparking Fuse"}
+              ? `Köprü İçin [${activeFuseIndex + 1}] Tuşuna Bas!`
+              : "Kıvılcımlanan Sigortaya Tıkla"}
           </span>
         </span>
         <span
@@ -124,8 +124,8 @@ export function FuseBypass({
           }
         >
           {hasErrorFlash
-            ? "Arc Fault!"
-            : `${bypassedCount} / ${TOTAL_BYPASSES} Bridged`}
+            ? "Ark Hatası!"
+            : `${bypassedCount} / ${TOTAL_BYPASSES} Aşıldı`}
         </span>
       </div>
 
@@ -155,11 +155,11 @@ export function FuseBypass({
               <span className="text-base font-black">F{fuseIndex + 1}</span>
               <span className="flex items-center gap-0.5 text-[9px] font-bold uppercase">
                 {isPulled ? (
-                  <span>KEY {fuseIndex + 1}</span>
+                  <span>TUŞ {fuseIndex + 1}</span>
                 ) : isOverloaded ? (
                   <>
                     <Zap className="h-2.5 w-2.5" />
-                    <span>PULL</span>
+                    <span>ÇEK</span>
                   </>
                 ) : (
                   <>
@@ -175,9 +175,9 @@ export function FuseBypass({
 
       {/* Bottom key legend pairing mouse pull with 1-4 jumper keys. */}
       <div className="flex items-center justify-between text-[10px] text-zinc-400">
-        <span>1. Click amber fuse · 2. Press 1-4</span>
+        <span>1. Sarı sigortaya tıkla · 2. 1-4 tuşla</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-amber-300">
-          CLICK + 1-4
+          TIKLA + 1-4
         </span>
       </div>
     </div>

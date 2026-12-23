@@ -127,7 +127,7 @@ export function FrequencyDial({
         <div className="mb-0.5 flex items-center justify-between text-[9px] tracking-wider uppercase">
           <span className="flex items-center gap-1 text-amber-300">
             <Radio className="h-2.5 w-2.5" />
-            <span>Vault Carrier</span>
+            <span>Kasa Taşıyıcısı</span>
           </span>
           <span
             className={
@@ -139,8 +139,8 @@ export function FrequencyDial({
             }
           >
             {isMismatchFlashing
-              ? "Phase Mismatch!"
-              : `Sync ${alignmentPercent}%`}
+              ? "Faz Uyuşmadı!"
+              : `Eşleşme %${alignmentPercent}`}
           </span>
         </div>
 
@@ -182,7 +182,7 @@ export function FrequencyDial({
         <div className="flex flex-col gap-1.5">
           <label className="flex items-center gap-2 text-[10px] text-zinc-400">
             <span className="w-10 font-bold tracking-wider uppercase">
-              Freq
+              Frek
             </span>
             <input
               className="h-1.5 flex-1 cursor-pointer accent-cyan-400"
@@ -202,7 +202,7 @@ export function FrequencyDial({
 
           <label className="flex items-center gap-2 text-[10px] text-zinc-400">
             <span className="w-10 font-bold tracking-wider uppercase">
-              Phase
+              Faz
             </span>
             <input
               className="h-1.5 flex-1 cursor-pointer accent-amber-400"
@@ -231,7 +231,7 @@ export function FrequencyDial({
           type="button"
         >
           <Zap className="h-3.5 w-3.5" />
-          <span>Inject</span>
+          <span>Enjekte</span>
         </button>
       </div>
     </div>

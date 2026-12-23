@@ -127,7 +127,7 @@ export function TerminalInject({
         <span className="flex items-center gap-1 text-cyan-300">
           <Terminal className="h-3 w-3" />
           <span>
-            Payload {commandIndex + 1} / {TOTAL_COMMANDS}
+            Komut {commandIndex + 1} / {TOTAL_COMMANDS}
           </span>
         </span>
         <span
@@ -135,7 +135,7 @@ export function TerminalInject({
             hasErrorFlash ? "font-bold text-rose-400" : "text-zinc-400"
           }
         >
-          {hasErrorFlash ? "Syntax Rejected!" : "Root Shell Ready"}
+          {hasErrorFlash ? "Sözdizimi Reddedildi!" : "Root Kabuğu Hazır"}
         </span>
       </div>
 
@@ -173,9 +173,9 @@ export function TerminalInject({
 
       {/* Bottom key hint reminding the player to type the exact command text. */}
       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Type the exact shell command.</span>
+        <span>Komutu birebir yaz.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-          KEYBOARD
+          KLAVYE
         </span>
       </div>
     </div>

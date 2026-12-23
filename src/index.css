@@ -1,2 +1,146 @@
 /* Load Tailwind CSS v4 utilities, base reset, and theme variables; skipping disables all Tailwind classes. */
 @import "tailwindcss";
+
+/* Register tactile hardware, playful Paper Mario display, and crisp terminal fonts onto Tailwind font utilities. */
+@theme {
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-hardware: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Lock page background and disable unintended rubber-band overscroll so the viewport behaves like a dedicated game canvas. */
+html,
+body,
+#root {
+  background-color: #0e1320;
+  height: 100%;
+  overscroll-behavior: none;
+}
+
+/* Molded gunmetal handheld chassis with top specular rim, deep underside bevel, and chunky drop shadow. */
+.hw-chassis {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 14%, transparent 40%),
+    linear-gradient(160deg, #3c4352 0%, #262b36 48%, #181c24 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.65),
+    inset 2px 0 0 rgba(255, 255, 255, 0.07),
+    inset -2px 0 0 rgba(0, 0, 0, 0.45),
+    0 9px 0 #090b10,
+    0 18px 28px rgba(0, 0, 0, 0.72);
+}
+
+/* Brushed dark steel instrument housing used by the docked VU-meter console and vault counter. */
+.hw-console {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(180deg, #333b4a 0%, #202632 52%, #151922 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.65),
+    0 6px 0 #090b10,
+    0 12px 22px rgba(0, 0, 0, 0.68);
+}
+
+/* Deeply recessed OLED/CRT glass screen well with dark bezel cavity and faint horizontal scanlines. */
+.hw-screen {
+  background-color: #090d14;
+  background-image:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 18%, transparent 86%, rgba(0, 0, 0, 0.45) 100%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.92),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Curved diagonal acrylic glare overlay placed with pointer-events-none on top of recessed glass screens. */
+.hw-glass-glare {
+  background: linear-gradient(
+    132deg,
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.03) 26%,
+    transparent 27%,
+    transparent 100%
+  );
+}
+
+/* Molded rubber grip ribbing along the flanks of the handheld clicker for tactile grip texture. */
+.hw-grip-ribs {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.6) 0px,
+    rgba(0, 0, 0, 0.6) 2px,
+    rgba(255, 255, 255, 0.08) 2px,
+    rgba(255, 255, 255, 0.08) 4px
+  );
+}
+
+/* Machined metal screw head with diagonal slotted groove bolted into HUD corners. */
+.hw-screw {
+  background: radial-gradient(circle at 35% 30%, #94a3b8 0%, #475569 58%, #1e293b 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+/* Subtle diagonal caution-stripe trim for armed security shutters and danger bays. */
+.hw-hazard-trim {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(251, 191, 36, 0.22) 0px,
+    rgba(251, 191, 36, 0.22) 8px,
+    rgba(9, 13, 20, 0.65) 8px,
+    rgba(9, 13, 20, 0.65) 16px
+  );
+}
+
+/* Physical 3D arcade push-button with raised lip that compresses cleanly when active. */
+.hw-arcade-button {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    0 5px 0 #14101c,
+    0 8px 16px rgba(0, 0, 0, 0.55);
+}
+
+.hw-arcade-button:active:not(:disabled) {
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.2),
+    0 1px 0 #14101c,
+    0 3px 6px rgba(0, 0, 0, 0.45);
+  transform: translateY(4px);
+}
+
+/* Embossed keycap badge styling for keyboard shortcuts (TAB, ENTER, 1-4) so keys feel physical. */
+.hw-keycap {
+  background: linear-gradient(180deg, #3f4756 0%, #252b36 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 2px 0 #090b10;
+}
+
+/* Warm manila paper cardstock used for the Paper Mario security evidence dossier on game over. */
+.dossier-paper {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(255, 255, 255, 0.65), transparent 55%),
+    linear-gradient(180deg, #f8efd9 0%, #eee0be 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    inset 0 0 0 2px rgba(27, 23, 38, 0.08),
+    0 12px 0 #14101c,
+    0 22px 40px rgba(0, 0, 0, 0.75);
+}

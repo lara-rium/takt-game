@@ -120,11 +120,11 @@ export function NodeTrace({ onFail, onProgress, onSuccess }: MinigameProps) {
         <span className="flex items-center gap-1 text-cyan-300">
           <Activity className="h-3 w-3" />
           <span>
-            {isShowingTrace ? "Watching Route Hops..." : "Echo Route Sequence"}
+            {isShowingTrace ? "Rota Adımları İzleniyor..." : "Rota Sırasını Tekrarla"}
           </span>
         </span>
         <span className="text-zinc-400">
-          {stepIndex} / {TRACE_LENGTH} Hops
+          {stepIndex} / {TRACE_LENGTH} Adım
         </span>
       </div>
 

@@ -101,9 +101,9 @@ export function PacketCatch({ onFail, onProgress, onSuccess }: MinigameProps) {
     <div className="flex flex-col gap-2 font-mono">
       {/* Header strip showing capture quota and color legend. */}
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
-        <span className="text-cyan-300">Intercept Cyan Packets</span>
+        <span className="text-cyan-300">Mavi Paketleri Yakala</span>
         <span className="font-bold text-zinc-300">
-          {capturedCount} / {TARGET_CAPTURES} Captured
+          {capturedCount} / {TARGET_CAPTURES} Yakalandı
         </span>
       </div>
 
@@ -140,12 +140,12 @@ export function PacketCatch({ onFail, onProgress, onSuccess }: MinigameProps) {
               {isValid ? (
                 <>
                   <Database className="h-3.5 w-3.5" />
-                  <span>DATA</span>
+                  <span>VERİ</span>
                 </>
               ) : isCorrupt ? (
                 <>
                   <Skull className="h-3.5 w-3.5" />
-                  <span>TRAP</span>
+                  <span>TUZAK</span>
                 </>
               ) : (
                 <span>···</span>

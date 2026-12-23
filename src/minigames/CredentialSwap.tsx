@@ -19,9 +19,9 @@ interface EmployeeBadge {
 
 // Three distinct bank corporate roles shuffled into each round.
 const ROLE_TEMPLATES = [
-  { codePrefix: "CFO", role: "Finance" },
-  { codePrefix: "SEC", role: "Security" },
-  { codePrefix: "OPS", role: "Vault Ops" },
+  { codePrefix: "CFO", role: "Finans" },
+  { codePrefix: "SEC", role: "Güvenlik" },
+  { codePrefix: "OPS", role: "Kasa Ops" },
 ] as const;
 
 // Generates three employee badges with fresh two-digit PINs and picks one target role to impersonate.
@@ -150,7 +150,7 @@ export function CredentialSwap({
         <span className="flex items-center gap-1 text-amber-300">
           <IdCard className="h-3.5 w-3.5" />
           <span>
-            Spoof: <strong className="text-white">{round.targetRole}</strong>
+            Taklit Et: <strong className="text-white">{round.targetRole}</strong>
           </span>
         </span>
         <span
@@ -159,10 +159,10 @@ export function CredentialSwap({
           }
         >
           {hasErrorFlash
-            ? "Invalid Token!"
+            ? "Geçersiz Kart!"
             : isBadgeSelected
-              ? `Type PIN: ${targetBadge.pin}`
-              : `Badge ${swapCount + 1} / ${TOTAL_SWAPS}`}
+              ? `PIN Yaz: ${targetBadge.pin}`
+              : `Kart ${swapCount + 1} / ${TOTAL_SWAPS}`}
         </span>
       </div>
 
@@ -214,9 +214,9 @@ export function CredentialSwap({
 
       {/* Bottom control summary for the hybrid click + PIN flow. */}
       <div className="flex items-center justify-between text-[10px] text-zinc-400">
-        <span>1. Click matching badge · 2. Type 2-digit PIN</span>
+        <span>1. Eşleşen karta tıkla · 2. 2 haneli PIN yaz</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 font-bold text-amber-300">
-          CLICK + 0-9
+          TIKLA + 0-9
         </span>
       </div>
     </div>

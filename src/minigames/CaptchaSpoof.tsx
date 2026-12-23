@@ -103,14 +103,14 @@ export function CaptchaSpoof({
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="flex items-center gap-1 text-amber-300">
           <ShieldQuestionMark className="h-3 w-3" />
-          <span>Prove You Are A Banker</span>
+          <span>Bankacı Olduğunu Kanıtla</span>
         </span>
         <span
           className={
             hasErrorFlash ? "font-bold text-rose-400" : "text-zinc-400"
           }
         >
-          {hasErrorFlash ? "Bot Detected!" : `${typedLength} / ${CODE_LENGTH}`}
+          {hasErrorFlash ? "Bot Tespit Edildi!" : `${typedLength} / ${CODE_LENGTH}`}
         </span>
       </div>
 
@@ -171,7 +171,7 @@ export function CaptchaSpoof({
 
       {/* Typed slot feedback pills beneath the SVG banner. */}
       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Type the distorted human code.</span>
+        <span>Eğik doğrulama kodunu yaz.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
           A-Z / 0-9
         </span>

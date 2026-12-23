@@ -257,20 +257,20 @@ export function SpeakerNotes({
                         : "bg-rose-500/10 shadow-[inset_0_-2px_0_rgba(251,113,133,0.65)]"
                   : "";
 
-                // Pick high-contrast Operation: Tango colors for untyped, correct, wrong, and safe-breather punctuation states.
+                // Pick high-contrast glowing OLED phosphor colors for untyped, correct, wrong, and safe-breather punctuation states.
                 const colorClassName = isWrong
                   ? isSpace
-                    ? "bg-rose-500/35 underline decoration-rose-400"
-                    : "rounded-[2px] bg-rose-500/20 text-rose-400"
+                    ? "bg-rose-500/40 underline decoration-rose-400"
+                    : "rounded-[2px] bg-rose-500/25 text-rose-300 drop-shadow-[0_0_6px_rgba(251,113,133,0.65)]"
                   : isSentenceBreak
                     ? isCorrect
-                      ? "rounded-[2px] bg-cyan-400/20 text-cyan-300 underline decoration-cyan-400/80 decoration-dotted underline-offset-4"
-                      : "text-cyan-400/85 underline decoration-cyan-500/60 decoration-dotted underline-offset-4"
+                      ? "rounded-[2px] bg-cyan-400/25 text-cyan-200 underline decoration-cyan-300/90 decoration-dotted underline-offset-4 drop-shadow-[0_0_6px_rgba(34,211,238,0.6)]"
+                      : "text-cyan-300/90 underline decoration-cyan-400/75 decoration-dotted underline-offset-4"
                     : isCorrect
-                      ? "text-emerald-200"
+                      ? "text-emerald-300 drop-shadow-[0_0_7px_rgba(52,211,153,0.45)]"
                       : matchingPointerCue && pointerCueStatus === undefined
                         ? "text-rose-200"
-                        : "text-zinc-500";
+                        : "text-zinc-500/90";
 
                 return (
                   <span

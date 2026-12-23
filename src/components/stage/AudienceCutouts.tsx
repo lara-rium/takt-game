@@ -1576,7 +1576,7 @@ export const AudienceCutouts = memo(function AudienceCutouts({
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 h-[23%] select-none">
       {/* Overflow-visible allows raised hands, victory jumps, and floating comic badges to rise cleanly above the top edge of the strip. */}
       <svg
-        aria-label="Audience watching the presentation from the front rows"
+        aria-label="Ön sıralardan sunumu izleyen seyirciler"
         className="h-full w-full overflow-visible"
         preserveAspectRatio="xMidYMax slice"
         viewBox={`0 0 ${AUDIENCE_VIEWBOX_WIDTH} ${AUDIENCE_VIEWBOX_HEIGHT}`}

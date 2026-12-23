@@ -30,12 +30,12 @@ const PAYOUT_POPUP_LIFETIME_MILLISECONDS = 1500;
 
 // Rotating heist-themed transfer tags shown on floating cash popups when a minigame does not pass a custom label.
 const TRANSFER_LABELS = [
-  "Vault Skim",
-  "Wire Redirect",
-  "Bond Siphon",
-  "Escrow Drain",
-  "Offshore Sweep",
-  "Reserve Lift",
+  "Kasa Tırtığı",
+  "Havale Yönlendirme",
+  "Tahvil Hortumu",
+  "Emanet Boşaltma",
+  "Offshore Süpürme",
+  "Rezerv Aşırma",
 ];
 
 // Native Intl currency formatter renders whole-dollar USD strings like "$1,250,000" without hand-rolled formatting.

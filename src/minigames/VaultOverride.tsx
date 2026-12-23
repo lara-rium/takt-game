@@ -239,10 +239,10 @@ export function VaultOverride({
                 )}
                 <span>
                   {pin.isLatched
-                    ? `Pin 0${pinIndex + 1} Set`
+                    ? `Pim 0${pinIndex + 1} Kilitli`
                     : isOpen
-                      ? `Pin 0${pinIndex + 1} Open`
-                      : `Pry Pin 0${pinIndex + 1}`}
+                      ? `Pim 0${pinIndex + 1} Açık`
+                      : `Pim 0${pinIndex + 1} Aç`}
                 </span>
               </button>
 

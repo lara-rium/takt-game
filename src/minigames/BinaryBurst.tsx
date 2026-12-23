@@ -81,14 +81,14 @@ export function BinaryBurst({
       <div className="flex items-center justify-between text-[10px] tracking-wider uppercase">
         <span className="flex items-center gap-1 text-cyan-300">
           <Binary className="h-3 w-3" />
-          <span>Flush 8-Bit Register</span>
+          <span>8-Bit Kaydı Temizle</span>
         </span>
         <span
           className={
             hasErrorFlash ? "font-bold text-rose-400" : "text-zinc-400"
           }
         >
-          {hasErrorFlash ? "Bit Parity Error!" : `${stepIndex} / ${BIT_LENGTH}`}
+          {hasErrorFlash ? "Bit Eşlik Hatası!" : `${stepIndex} / ${BIT_LENGTH}`}
         </span>
       </div>
 
@@ -123,9 +123,9 @@ export function BinaryBurst({
 
       {/* Key legend beneath the register row. */}
       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Hammer the binary stream in order.</span>
+        <span>İkili akışı sırayla tuşla.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-          0 / 1 KEYS
+          0 / 1 TUŞLARI
         </span>
       </div>
     </div>

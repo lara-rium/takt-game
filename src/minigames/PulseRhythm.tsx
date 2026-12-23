@@ -182,7 +182,7 @@ export function PulseRhythm({
               }`}
               key={index}
             >
-              Cap {index + 1}
+              Kap {index + 1}
             </span>
           ))}
         </div>
@@ -198,10 +198,10 @@ export function PulseRhythm({
           <Zap className="h-3 w-3" />
           <span>
             {feedback === "miss"
-              ? "Surge Fault"
+              ? "Voltaj Hatası"
               : feedback === "hit"
-                ? "Synced!"
-                : "Hold & Release"}
+                ? "Eşlendi!"
+                : "Basılı Tut ve Bırak"}
           </span>
         </span>
       </div>
@@ -235,9 +235,9 @@ export function PulseRhythm({
 
       {/* Instruction footer clarifying the hold-and-release Space control. */}
       <div className="flex items-center justify-between text-[11px] text-zinc-400">
-        <span>Release inside the emerald band.</span>
+        <span>Yeşil aralıktayken bırak.</span>
         <span className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-          HOLD SPACE
+          SPACE BASILI TUT
         </span>
       </div>
     </div>

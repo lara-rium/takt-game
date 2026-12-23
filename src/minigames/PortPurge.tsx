@@ -112,7 +112,7 @@ export function PortPurge({ onFail, onProgress, onSuccess }: MinigameProps) {
       {/* Target hijack sequence strip displaying completed, active, and upcoming port numbers in order. */}
       <div className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5">
         <span className="text-[10px] tracking-wider text-zinc-400 uppercase">
-          Route
+          Rota
         </span>
         <div className="flex items-center gap-1.5">
           {board.targetRoute.map((port, index) => {

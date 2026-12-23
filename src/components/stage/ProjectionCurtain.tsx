@@ -29,13 +29,13 @@ function GenericPresentation() {
               Apex Trust Global
             </p>
             <h2 className="text-sm font-black tracking-tight sm:text-lg">
-              Q4 Vault Synergy &amp; Liquidity
+              Ç4 Kasa Sinerjisi ve Likidite
             </h2>
           </div>
         </div>
         {/* Slide number pill mimicking real boardroom decks. */}
         <span className="rounded border-2 border-[#1b1726] bg-[#f4d35e] px-2 py-0.5 text-[10px] font-black tracking-wider uppercase sm:text-xs">
-          Slide 01 / 06
+          Slayt 01 / 06
         </span>
       </header>
 
@@ -45,7 +45,7 @@ function GenericPresentation() {
         <div className="col-span-3 flex flex-col justify-between rounded-lg border-2 border-[#1b1726] bg-white p-3 shadow-[3px_3px_0_#1b1726]">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-extrabold tracking-wider text-[#524c63] uppercase sm:text-xs">
-              Projected Yield
+              Öngörülen Getiri
             </span>
             <span className="inline-flex items-center gap-1 rounded bg-[#dcfce7] px-1.5 py-0.5 text-[10px] font-black text-[#166534] sm:text-xs">
               <TrendingUp className="h-3 w-3" />
@@ -78,19 +78,19 @@ function GenericPresentation() {
         <div className="col-span-2 flex flex-col justify-between gap-2">
           <div className="flex flex-1 flex-col justify-center rounded-lg border-2 border-[#1b1726] bg-[#edf6f6] p-2.5 shadow-[3px_3px_0_#1b1726]">
             <p className="text-[10px] font-extrabold tracking-wider text-[#1f4d57] uppercase">
-              Zero-Trust Core
+              Sıfır Güven Çekirdeği
             </p>
             <p className="mt-0.5 text-xs font-bold leading-tight sm:text-sm">
-              100% Unhackable Speaker Wi-Fi
+              %100 Hacklenemez Hoparlör Wi-Fi
             </p>
           </div>
           <div className="flex flex-1 flex-col justify-center rounded-lg border-2 border-[#1b1726] bg-[#fef6d8] p-2.5 shadow-[3px_3px_0_#1b1726]">
             <div className="flex items-center gap-1 text-[10px] font-extrabold tracking-wider text-[#7c4a03] uppercase">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Audit Status</span>
+              <span>Denetim Durumu</span>
             </div>
             <p className="mt-0.5 text-xs font-bold leading-tight sm:text-sm">
-              Totally Normal Keynote
+              Tamamen Normal Bir Sunum
             </p>
           </div>
         </div>
@@ -98,8 +98,8 @@ function GenericPresentation() {
 
       {/* Subtle footer ticker grounding the generic slide as a bank presentation. */}
       <footer className="flex items-center justify-between text-[9px] font-bold tracking-widest text-[#6b647d] uppercase sm:text-[10px]">
-        <span>Confidential // Internal Boardroom</span>
-        <span>Apex Trust HQ</span>
+        <span>Gizli // Yönetim Kurulu Salonu</span>
+        <span>Apex Trust Merkez</span>
       </footer>
     </div>
   );

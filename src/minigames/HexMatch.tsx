@@ -105,11 +105,11 @@ export function HexMatch({ onFail, onProgress, onSuccess }: MinigameProps) {
         <span className="flex items-center gap-1 text-cyan-300">
           <Eye className="h-3 w-3" />
           <span>
-            {isPreviewing ? "Memorize Hex Pairs..." : "Match Memory Pairs"}
+            {isPreviewing ? "Hex Çiftlerini Ezberle..." : "Bellek Çiftlerini Eşleştir"}
           </span>
         </span>
         <span className="text-zinc-400">
-          {matchedValues.length} / {HEX_PAIRS.length} Pairs
+          {matchedValues.length} / {HEX_PAIRS.length} Çift
         </span>
       </div>
 
